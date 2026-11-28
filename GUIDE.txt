@@ -1,5 +1,5 @@
-Victory launcher — how to get to Play
-======================================
+Victory launcher v1.2.0 — how to get to Play
+============================================
 
 This zip is only the launcher window. It does not contain the game, and it does not contain victory.exe. You use your own copy of the game. The launcher never downloads game files.
 
@@ -84,7 +84,7 @@ Shared save zips (Export save / Import save) go in a folder the launcher creates
 
 Export writes a zip there. Import does not replace the current save immediately. It is applied the next time the game starts, and the current save is zipped first. The game's own settings container is not part of a shared save.
 
-Graphics options in the launcher are the same values as the F1 menu inside the game. A change in one place shows up in the other the next time you open it.
+Graphics options in the launcher are the same values as the F1 menu inside the game. A change in one place shows up in the other the next time you open it. On Series S you pick the picture size (1080 DLAA / 720 / 626 / 540); it pairs with DLSS. Memory packing (free texture slots, trim allocators, share small buffers) stays on unless you turn a part off.
 
 
 What you need before PLAY works

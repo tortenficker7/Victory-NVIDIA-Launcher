@@ -61,6 +61,9 @@ from backend import (
     load_settings,
     log_line,
     newest_play_log,
+    DLSS_TO_S_RES,
+    LAUNCHER_VERSION,
+    S_RES_TO_DLSS,
     play_command,
     play_env,
     place_release,
@@ -114,6 +117,15 @@ RES_TEXT = {
     "1080to1440": tr("Szene in 1920x1080, vom Spiel auf 1440p hochgerechnet. Mehr FPS."),
     "4k": tr("Die normale 4K-Ausgabe des Spiels."),
 }
+S_RES_TEXT = {
+    "1080": tr("Rendert in 1920×1080 (DLAA). Bild auf dem Bildschirm bleibt 1920×1080. Braucht DLSS."),
+    "720": tr("Rendert in 1280×720 (Qualität / eigenes Spiel). Bild bleibt 1920×1080."),
+    "626": tr("Rendert in 1113×626 (ausgewogen). Bild bleibt 1920×1080. Braucht DLSS."),
+    "540": tr("Rendert in 960×540 (am schnellsten). Bild bleibt 1920×1080. Braucht DLSS."),
+}
+MEMORY_TEXT = tr(
+    "Senkt RAM/VRAM: ungenutzte Textur-Slots freigeben, alte Command-Allocator ersetzen, kleine Buffer teilen. In victory.exe standardmäßig an."
+)
 DLSS_TEXT = tr("Ersetzt die Hochskalierung des Spiels. Braucht die NVIDIA-Dateien.")
 FRAMEGEN_TEXT = tr("Zusätzliche Bilder pro berechnetem Bild. Braucht DLSS. Auch im Spiel per F1 umschaltbar.")
 FG_TYPE_TEXT = {
@@ -796,7 +808,7 @@ class Launcher:
             save_settings(self.settings)
 
         self.root = tk.Tk()
-        self.root.title("Victory | Launcher | Made by T3KKR")
+        self.root.title(f"Victory | Launcher v{LAUNCHER_VERSION} | Made by T3KKR")
         self.root.configure(bg=BG)
         self.root.minsize(760, 480)
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -832,6 +844,9 @@ class Launcher:
         self.always_on_top = tk.BooleanVar(value=bool(s["always_on_top"]))
         self.overlay = tk.BooleanVar(value=bool(s["overlay"]))
         self.preload_then_play = tk.BooleanVar(value=bool(s["preload_then_play"]))
+        self.slot_evict = tk.StringVar(value=s.get("slot_evict") or "")
+        self.allocator_trim = tk.StringVar(value=s.get("allocator_trim") or "")
+        self.budget_pack = tk.StringVar(value=s.get("budget_pack") or "")
         for var in (
             self.preload_then_play,
             self.game_dir,
@@ -842,12 +857,17 @@ class Launcher:
             self.build,
             self.auto_update,
             self.always_on_top,
+            self.slot_evict,
+            self.allocator_trim,
+            self.budget_pack,
         ):
             var.trace_add("write", lambda *_: self._changed())
 
         menu = read_menu()
         self.menu_vars = {key: tk.StringVar(value=value) for key, value in menu.items()}
         self.menu_loading = False
+        self._menu_syncing = False
+        self._menu_prev = {key: var.get() for key, var in self.menu_vars.items()}
         for var in self.menu_vars.values():
             var.trace_add("write", lambda *_: self._menu_changed())
 
@@ -856,17 +876,45 @@ class Launcher:
         try:
             for key, value in read_menu().items():
                 self.menu_vars[key].set(value)
+            self._menu_prev = {key: var.get() for key, var in self.menu_vars.items()}
         finally:
             self.menu_loading = False
 
     def _menu_changed(self) -> None:
-        if self.menu_loading:
+        if self.menu_loading or self._menu_syncing:
             return
+        self._sync_series_s_picture()
         try:
             write_menu({key: var.get() for key, var in self.menu_vars.items()})
         except OSError as exc:
             self.write(tr("Spieleinstellungen nicht gespeichert: {exc}").format(exc=exc))
         self.refresh()
+
+    def _sync_series_s_picture(self) -> None:
+        """Keep Series S picture size and DLSS mode paired, as in victory.exe F1."""
+        console = self.menu_vars["VICTORY_MENU_CONSOLE"].get()
+        prev = getattr(self, "_menu_prev", {})
+        s_res = self.menu_vars["VICTORY_MENU_S_RES"].get()
+        dlss = self.menu_vars["VICTORY_MENU_DLSS"].get()
+        if console != "series-s":
+            self._menu_prev = {key: var.get() for key, var in self.menu_vars.items()}
+            return
+        prev_s = prev.get("VICTORY_MENU_S_RES")
+        prev_d = prev.get("VICTORY_MENU_DLSS")
+        self._menu_syncing = True
+        try:
+            if s_res != prev_s:
+                mapped = S_RES_TO_DLSS.get(s_res)
+                if mapped:
+                    self.menu_vars["VICTORY_MENU_DLSS"].set(mapped)
+            elif dlss != prev_d:
+                if dlss == "off":
+                    self.menu_vars["VICTORY_MENU_S_RES"].set("720")
+                elif dlss in DLSS_TO_S_RES:
+                    self.menu_vars["VICTORY_MENU_S_RES"].set(DLSS_TO_S_RES[dlss])
+        finally:
+            self._menu_syncing = False
+        self._menu_prev = {key: var.get() for key, var in self.menu_vars.items()}
 
     def collect(self) -> dict:
         data = dict(self.settings)
@@ -882,6 +930,9 @@ class Launcher:
                 "always_on_top": bool(self.always_on_top.get()),
                 "overlay": bool(self.overlay.get()),
                 "preload_then_play": bool(self.preload_then_play.get()),
+                "slot_evict": self.slot_evict.get(),
+                "allocator_trim": self.allocator_trim.get(),
+                "budget_pack": self.budget_pack.get(),
             }
         )
         return data
@@ -963,7 +1014,8 @@ class Launcher:
             c.create_text(
                 30,
                 88,
-                text=tr("Xbox-Titel auf dem PC  ·  NVIDIA-Fork  ·  Einrichten & Starten"),
+                text=tr("Xbox-Titel auf dem PC  ·  NVIDIA-Fork  ·  Einrichten & Starten")
+                + f"  ·  v{LAUNCHER_VERSION}",
                 anchor="w",
                 font=(FONT_SEMI, 11),
                 fill="#ffe1f0",
@@ -1047,10 +1099,13 @@ class Launcher:
     def _choice(self, parent, caption: str, variable, options, row: int, column: int) -> tk.Label:
         cell = tk.Frame(parent, bg=parent.cget("bg"))
         cell.grid(row=row, column=column, sticky="nw", padx=(0, 24), pady=(0, 14))
-        self._caption(cell, caption).pack(anchor="w")
+        caption_label = self._caption(cell, caption)
+        caption_label.pack(anchor="w")
+        cell.caption = caption_label  # type: ignore[attr-defined]
         Segmented(cell, variable, options).pack(anchor="w", pady=(5, 5))
         note = tk.Label(cell, bg=parent.cget("bg"), fg=MUTED, font=(FONT, 9), anchor="w", justify="left", wraplength=360)
         note.pack(anchor="w")
+        note.cell = cell  # type: ignore[attr-defined]
         return note
 
     def _expander(self, parent, title: str) -> tuple[tk.Frame, tk.Label]:
@@ -1150,7 +1205,20 @@ class Launcher:
             grid, tr("Konsole"), m["VICTORY_MENU_CONSOLE"], (("series-x", "Series X"), ("series-s", "Series S")), 0, 0
         )
         self.note_res = self._choice(
-            grid, tr("Auflösung"), m["VICTORY_MENU_RES"], (("1440", "1440p"), ("1080to1440", "1080p → 1440p"), ("4k", "4K")), 0, 1
+            grid, tr("Series-X-Bild"), m["VICTORY_MENU_RES"], (("1440", "1440p"), ("1080to1440", "1080p → 1440p"), ("4k", "4K")), 0, 1
+        )
+        self.note_s_res = self._choice(
+            grid,
+            tr("Series-S-Bild"),
+            m["VICTORY_MENU_S_RES"],
+            (
+                ("1080", "1080 DLAA"),
+                ("720", "720"),
+                ("626", "626"),
+                ("540", "540"),
+            ),
+            0,
+            1,
         )
         self.note_dlss = self._choice(
             grid,
@@ -1195,6 +1263,18 @@ class Launcher:
             grid, tr("MFG Unlocker (RTX 20/30)"), m["VICTORY_MFG_UNLOCKER"], (("", tr("Aus")), ("1", tr("An"))), 4, 1
         )
         self.note_mfg.configure(text=MFG_TEXT)
+        self.note_slot_evict = self._choice(
+            grid, tr("Textur-Slots freigeben"), self.slot_evict, (("", tr("An")), ("0", tr("Aus"))), 5, 0
+        )
+        self.note_allocator_trim = self._choice(
+            grid, tr("Allocator aufräumen"), self.allocator_trim, (("", tr("An")), ("0", tr("Aus"))), 5, 1
+        )
+        self.note_budget_pack = self._choice(
+            grid, tr("Kleine Buffer teilen"), self.budget_pack, (("", tr("An")), ("0", tr("Aus"))), 6, 0
+        )
+        self.note_slot_evict.configure(text=MEMORY_TEXT)
+        self.note_allocator_trim.configure(text=MEMORY_TEXT)
+        self.note_budget_pack.configure(text=MEMORY_TEXT)
         tk.Frame(gfx, bg=BORDER, height=1).pack(fill="x", pady=(2, 14))
         nvidia_row = tk.Frame(gfx, bg=SURFACE)
         nvidia_row.pack(fill="x")
@@ -1506,7 +1586,11 @@ class Launcher:
         m = {key: var.get() for key, var in self.menu_vars.items()}
         series_s = m["VICTORY_MENU_CONSOLE"] == "series-s"
         bits = ["Release" if data["runner"] == "release" else tr("Selbst gebaut"), "Series S" if series_s else "Series X"]
-        if not series_s:
+        if series_s:
+            bits.append(
+                {"1080": "1080 DLAA", "720": "720", "626": "626", "540": "540"}.get(m.get("VICTORY_MENU_S_RES", "720"), "")
+            )
+        else:
             bits.append({"1440": "1440p", "1080to1440": "1080p → 1440p", "4k": "4K"}.get(m["VICTORY_MENU_RES"], ""))
         if m["VICTORY_MENU_DLSS"] != "off" and has_nvidia_files(data):
             bits.append("DLSS")
@@ -1542,9 +1626,20 @@ class Launcher:
 
         m = {key: var.get() for key, var in self.menu_vars.items()}
         self.note_console.configure(text=CONSOLE_TEXT.get(m["VICTORY_MENU_CONSOLE"], ""))
-        if m["VICTORY_MENU_CONSOLE"] == "series-s":
-            self.note_res.configure(text=tr("Gilt nur für Series X. Series S hat eine feste Auflösung."))
+        series_s = m["VICTORY_MENU_CONSOLE"] == "series-s"
+        res_cell = getattr(self.note_res, "cell", None)
+        s_res_cell = getattr(self.note_s_res, "cell", None)
+        if series_s:
+            if res_cell is not None:
+                res_cell.grid_remove()
+            if s_res_cell is not None:
+                s_res_cell.grid(row=0, column=1, sticky="nw", padx=(0, 24), pady=(0, 14))
+            self.note_s_res.configure(text=S_RES_TEXT.get(m.get("VICTORY_MENU_S_RES", "720"), ""))
         else:
+            if s_res_cell is not None:
+                s_res_cell.grid_remove()
+            if res_cell is not None:
+                res_cell.grid(row=0, column=1, sticky="nw", padx=(0, 24), pady=(0, 14))
             self.note_res.configure(text=RES_TEXT.get(m["VICTORY_MENU_RES"], ""))
         self.note_runner.configure(text=RUNNER_TEXT.get(data["runner"], ""))
         fg_note = FG_TYPE_TEXT.get(m["VICTORY_MENU_FG_TYPE"], "")
@@ -3012,11 +3107,23 @@ def main() -> None:
             backend.MENU_FILE.write_text("VICTORY_MENU_DLSS=off\r\nVICTORY_WATER_LIGHT=0\r\n", encoding="utf-8")
             menu = backend.read_menu()
             assert menu["VICTORY_MENU_FG_TYPE"] == "auto" and menu["VICTORY_WATER_LIGHT"] == "0"
+            assert menu["VICTORY_MENU_S_RES"] == "720"
             menu["VICTORY_WATER_LIGHT"] = ""
+            menu["VICTORY_MENU_S_RES"] = "540"
             backend.write_menu(menu)
             lines = backend.MENU_FILE.read_text(encoding="utf-8").splitlines()
             assert "VICTORY_WATER_LIGHT=" in lines and not any(l.startswith("VICTORY_MFG_UNLOCKER") for l in lines)
+            assert "VICTORY_MENU_S_RES=540" in lines
+            assert backend.S_RES_TO_DLSS["540"] == "performance"
+            assert backend.DLSS_TO_S_RES["dlaa"] == "1080"
         backend.MENU_FILE = saved_menu
+
+        sample["slot_evict"] = "0"
+        sample["allocator_trim"] = ""
+        sample["budget_pack"] = "0"
+        env = play_env(sample)
+        assert env["VICTORY_SLOT_EVICT"] == "0" and env["VICTORY_BUDGET_PACK"] == "0"
+        assert "VICTORY_ALLOCATOR_TRIM" not in env
 
         sample["runner"] = "release"
         assert preload_command(sample) == [r"D:\spiele\titel\victory.exe", "play", "--preload"]

@@ -1,5 +1,7 @@
 # Victory NVIDIA Launcher
 
+**Version 1.2.0**
+
 A Windows launcher for the [Victory NVIDIA fork](https://github.com/trustno1-coder/VIctory-NVIDIA). It sets up what the program needs, then starts the game from a copy you already have.
 
 The launcher does not contain the game, and it never downloads game files.
@@ -9,6 +11,14 @@ Made by T3KKR.
 ## Download
 
 Download **Victory-Launcher.zip** from the [latest release](https://github.com/tortenficker7/Victory-NVIDIA-Launcher/releases/latest). Unzip it and double-click `Start.bat`.
+
+## Changelog
+
+### 1.2.0
+
+- Series S picture size in the Graphics card (`VICTORY_MENU_S_RES`: 1080 DLAA / 720 / 626 / 540), paired with DLSS like F1 in victory.exe v2026.11.28.01.
+- Memory packing toggles (texture slot eviction, allocator trim, small-buffer packing); on by default, can be turned off for play.
+- Window title shows the launcher version.
 
 ## What Start.bat sets up
 
@@ -26,7 +36,7 @@ You still need your own game. Rust is only needed if you choose **Built yourself
 
 - German or English. It follows the Windows language. The flag next to the bell switches it.
 - Finds the game exe in the folder you picked.
-- Uses the same graphics options as the F1 menu in the game: console, resolution, DLSS, frame generation, FPS limit, and the other player-facing switches.
+- Uses the same graphics options as the F1 menu in the game: console, Series X / Series S picture size, DLSS, frame generation, FPS limit, memory packing toggles, and the other player-facing switches.
 - Preloads shaders. The bar shows shaders, pipelines, and the pipeline library, and a rough estimate of when the game is playable.
 - Asks before Play if shaders have never been preloaded.
 - Shares saves. Export writes a zip into `Saves` inside the game folder. Import is applied the next time the game starts, and the current save is zipped first. The game's own settings container stays out of a shared save.

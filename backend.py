@@ -27,6 +27,8 @@ LOCAL_ZIP = Path(r"C:\Users\Stevus\Downloads\VIctory-NVIDIA-main.zip")
 
 REPO_PAGE = "https://github.com/trustno1-coder/VIctory-NVIDIA"
 LAUNCHER_PAGE = "https://github.com/tortenficker7/Victory-NVIDIA-Launcher"
+# Launcher package version (GitHub release / ZIP). Bump when shipping an update.
+LAUNCHER_VERSION = "1.2.0"
 LAUNCHER_COMMIT = "https://api.github.com/repos/tortenficker7/Victory-NVIDIA-Launcher/commits/main"
 LAUNCHER_RAW = "https://raw.githubusercontent.com/tortenficker7/Victory-NVIDIA-Launcher/main/"
 LAUNCHER_FILES = ("launcher.py", "backend.py", "i18n.py")
@@ -50,6 +52,8 @@ AMD_FILES = ("amd_fidelityfx_loader_dx12.dll", "amd_fidelityfx_framegeneration_d
 MENU_KEYS = {
     "VICTORY_MENU_CONSOLE": ("series-x", ("series-x", "series-s")),
     "VICTORY_MENU_RES": ("1440", ("1440", "1080to1440", "4k")),
+    # Series S picture size (v2026.11.28.01): maps to DLSS mode. Output stays 1920x1080.
+    "VICTORY_MENU_S_RES": ("720", ("1080", "720", "626", "540")),
     "VICTORY_MENU_DLSS": ("quality", ("off", "dlaa", "quality", "balanced", "performance")),
     "VICTORY_MENU_FRAMEGEN": ("0", ("0", "2", "3", "4", "5", "6")),
     "VICTORY_MENU_FG_TYPE": ("auto", ("auto", "dlss", "fsr")),
@@ -59,6 +63,10 @@ MENU_KEYS = {
     "VICTORY_WATER_LIGHT": ("", ("", "0")),
     "VICTORY_FULLSCREEN": ("", ("", "1")),
 }
+
+# F1 Series S picture ↔ DLSS (same pairing as victory.exe v2026.11.28.01).
+S_RES_TO_DLSS = {"1080": "dlaa", "720": "quality", "626": "balanced", "540": "performance"}
+DLSS_TO_S_RES = {value: key for key, value in S_RES_TO_DLSS.items()}
 
 DEFAULTS = {
     "game_dir": "",
@@ -79,6 +87,10 @@ DEFAULTS = {
     "news_seen_at": "",
     "lang": "",
     "launcher_sha": "",
+    # Memory packing in victory.exe defaults ON; "0" turns a part off at play.
+    "slot_evict": "",
+    "allocator_trim": "",
+    "budget_pack": "",
 }
 
 
@@ -152,6 +164,13 @@ def play_env(data: dict) -> dict:
         env["VICTORY_CACHE_DIR"] = data["cache_dir"]
     if data.get("data_dir"):
         env["VICTORY_DATA_DIR"] = data["data_dir"]
+    # On by default in victory.exe ≥ v2026.11.28.01; only pass a value to turn one off.
+    if data.get("slot_evict") == "0":
+        env["VICTORY_SLOT_EVICT"] = "0"
+    if data.get("allocator_trim") == "0":
+        env["VICTORY_ALLOCATOR_TRIM"] = "0"
+    if data.get("budget_pack") == "0":
+        env["VICTORY_BUDGET_PACK"] = "0"
     return env
 
 
