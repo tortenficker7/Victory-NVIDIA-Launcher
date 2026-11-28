@@ -1,2 +1,64 @@
-# Victory-NVIDIA-Launcher
-A easy to acces launcher for the Victory-NVIDIA Repo, with auto setup ect, easy settings and more.
+# Victory NVIDIA Launcher
+
+A Windows launcher for the [Victory NVIDIA fork](https://github.com/trustno1-coder/VIctory-NVIDIA). It sets up what the program needs, then starts the game from a copy you already have.
+
+The launcher does not contain the game, and it never downloads game files.
+
+Made by T3KKR.
+
+## Download
+
+Download **Victory-Launcher.zip** from the [latest release](https://github.com/tortenficker7/Victory-NVIDIA-Launcher/releases/latest). Unzip it and double-click `Start.bat`.
+
+[VirusTotal scan of that zip](https://www.virustotal.com/gui/file/7e5bd892bf5699ea2bbfeeb9efeb93f4b68d98a71fa47937ecbc3612cd31a69b)
+
+## What Start.bat sets up
+
+If something is missing, `Start.bat` installs it:
+
+- Python 3
+- the Visual C++ runtime
+- the latest `victory.exe` from the Victory NVIDIA releases
+
+It asks for the folder your game is already in, then installs `victory.exe` directly there, next to the game. If `victory.exe` is already in that folder, it is left alone. The launcher then opens with that folder filled in.
+
+You still need your own game. Rust is only needed if you choose **Built yourself** instead of the release.
+
+## What the window does
+
+- German or English. It follows the Windows language. The flag next to the bell switches it.
+- Finds the game exe in the folder you picked.
+- Uses the same graphics options as the F1 menu in the game: console, resolution, DLSS, frame generation, FPS limit, and the other player-facing switches.
+- Preloads shaders. The bar shows shaders, pipelines, and the pipeline library, and a rough estimate of when the game is playable.
+- Asks before Play if shaders have never been preloaded.
+- Shares saves. Export writes a zip into `Saves` inside the game folder. Import is applied the next time the game starts, and the current save is zipped first. The game's own settings container stays out of a shared save.
+- Can check for a newer Victory release, or build Victory from source.
+
+## Where files go
+
+| What | Where |
+| --- | --- |
+| Launcher | the folder you unzipped |
+| `victory.exe` | inside your game folder, next to the game exe |
+| Cache | `%LOCALAPPDATA%\victory\cache` |
+| Saves | `%LOCALAPPDATA%\victory\data` |
+| F1 settings | `%LOCALAPPDATA%\victory\victory-settings.txt` |
+| Shared save zips | `<game folder>\Saves` |
+
+## Source
+
+The program is Python. No extra packages. Tkinter comes with Python.
+
+| File | What it is |
+| --- | --- |
+| `launcher.py` | the window |
+| `backend.py` | settings, GitHub updates, preload, save sharing |
+| `i18n.py` | German and English text |
+| `Start.bat` | installs what is missing, then opens the window |
+| `GUIDE.txt` | short English setup steps |
+
+## Upstream
+
+This repo is only the launcher. The program it starts is [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA).
+
+Not affiliated with the game's developer or publisher.
