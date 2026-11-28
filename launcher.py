@@ -146,6 +146,24 @@ FPS_LINE_TEXT = tr("Kleine FPS-Anzeige oben im Bild.")
 PANEL_TEXT = tr("Statistik-Panel (auch per F3 umschaltbar).")
 TEARING_TEXT = tr("Bilder sofort zeigen statt auf den Bildschirm-Refresh zu warten. Aus = etwas glatter, oft etwas weniger FPS.")
 FRAMEGEN_READY_TEXT = tr("Frame Generation vorbereiten, aber aus lassen — im F1 während der Session umschaltbar. Kostet FPS. Nur nötig, wenn du FG live anschalten willst.")
+AMBIENT_TEXT = tr("Ersatz-Licht ohne Raytracing. Aus = kein Schätzwert.")
+SPECULAR_TEXT = tr("Geschätzte Spiegelungen. Aus schaltet die Schätzung ab.")
+FOG_TEXT = tr("Obergrenze für den Nebel. Keine = ohne Cap.")
+BVH_TEXT = tr("Raytracing der Engine. Langsam und oft kaputt — nur zum Testen.")
+LEAVE_OUT_TEXT = tr("Hitzeflimmern und Decal-Defrag weglassen (schneller) oder mitlaufen lassen (langsamer, Schlieren).")
+SOFT_VIEWS_TEXT = tr("Weichere Speicher-Views: weniger Hänger bei Cuts, etwas anderer Sync-Pfad.")
+EARLY_DEPTH_TEXT = tr("Früher Tiefentest wie auf der Konsole. Aus kann Bild/Fehler ändern.")
+WC_NO_BACK_TEXT = tr("Große Copy-backs überspringen — oft mehr FPS, selten Sichtfehler.")
+TEX_NO_WAIT_TEXT = tr("Texturen nicht auf Remap warten. Kann kurz alte Mips zeigen, spart Wartezeit.")
+RELAY_TEXT = tr("Relay-Stufe (0 aus … 2 voll). Mehr = oft schneller, aggressiver.")
+CARD_STEPS_TEXT = tr("Karten-Schritte für Vergleiche/Kopien (0 aus … 2).")
+INDIRECT_TEXT = tr("Indirect-Batch (0 aus … 2). Beeinflusst Mesh/Compute-Submission.")
+CARD_BUF_TEXT = tr("Ab welcher Buffer-Größe Vergleiche auf der Karte laufen.")
+PORT_CONST_TEXT = tr("Konstanten-Heap an Ort und Stelle. Experimentell.")
+THIN_TEXT = tr("Dünne Command-Listen. Mehr Tempo, Köpfe können fehlen.")
+JOIN_TEXT = tr("Teile zusammenführen (8 an). Aus = 1, weniger Zusammenführung.")
+ASYNC_SUB_TEXT = tr("Async Submit — hilft Frame-Gen ohne Thin. Braucht Neustart.")
+LEAVE_OUT_ON = "02384a60fda6f2d0,731a39171b568298"
 RUNNER_TEXT = {
     "release": tr("Die fertige victory.exe aus deinem Spielordner. Kein Bauen nötig."),
     "built": tr("Aus dem neuesten Quellcode selbst gebaut. Nur nötig, wenn du Fixes willst, die noch in keiner Release sind."),
@@ -1338,6 +1356,98 @@ class Launcher:
         self.note_slot_evict.configure(text=MEMORY_TEXT)
         self.note_allocator_trim.configure(text=MEMORY_TEXT)
         self.note_budget_pack.configure(text=MEMORY_TEXT)
+
+        picture, _ = self._expander(gfx, tr("Bildqualität (vor dem Start)"))
+        pic = tk.Frame(picture, bg=SURFACE)
+        pic.pack(fill="x")
+        self.note_ambient = self._choice(
+            pic,
+            tr("Licht-Schätzung"),
+            m["VICTORY_AMBIENT"],
+            (("0.8", "0.8"), ("1", "1"), ("0.5", "0.5"), ("", tr("Aus"))),
+            0,
+            0,
+        )
+        self.note_ambient.configure(text=AMBIENT_TEXT)
+        self.note_specular = self._choice(
+            pic, tr("Spiegelungs-Schätzung"), m["VICTORY_AMBIENT_SPECULAR"], (("1", tr("An")), ("", tr("Aus"))), 0, 1
+        )
+        self.note_specular.configure(text=SPECULAR_TEXT)
+        self.note_fog = self._choice(
+            pic,
+            tr("Nebel-Cap"),
+            m["VICTORY_AMBIENT_AIR"],
+            (("1.5", "1.5"), ("1", "1"), ("2", "2"), ("", tr("Keine"))),
+            1,
+            0,
+        )
+        self.note_fog.configure(text=FOG_TEXT)
+        self.note_leave = self._choice(
+            pic,
+            tr("Hitze & Decals"),
+            m["VICTORY_LEAVE_OUT"],
+            ((LEAVE_OUT_ON, tr("Weglassen")), ("", tr("Mitlaufen"))),
+            1,
+            1,
+        )
+        self.note_leave.configure(text=LEAVE_OUT_TEXT)
+        self.note_soft = self._choice(
+            pic, tr("Soft Views"), m["VICTORY_SOFT_VIEWS"], (("copies", tr("An")), ("", tr("Aus"))), 2, 0
+        )
+        self.note_soft.configure(text=SOFT_VIEWS_TEXT)
+        self.note_bvh = self._choice(
+            pic, tr("Raytracing (kaputt)"), m["VICTORY_BVH_BUILDER"], (("", tr("Aus")), ("1", tr("An"))), 2, 1
+        )
+        self.note_bvh.configure(text=BVH_TEXT)
+
+        engine, _ = self._expander(gfx, tr("Engine & Tempo (vor dem Start)"))
+        eng = tk.Frame(engine, bg=SURFACE)
+        eng.pack(fill="x")
+        self.note_early = self._choice(
+            eng, tr("Early Depth"), m["VICTORY_EARLY_DEPTH"], (("1", tr("An")), ("", tr("Aus"))), 0, 0
+        )
+        self.note_early.configure(text=EARLY_DEPTH_TEXT)
+        self.note_wc = self._choice(
+            eng, tr("Große Copy-backs skippen"), m["VICTORY_WC_NO_BACK"], (("1", tr("An")), ("", tr("Aus"))), 0, 1
+        )
+        self.note_wc.configure(text=WC_NO_BACK_TEXT)
+        self.note_texwait = self._choice(
+            eng, tr("Texture No-Wait"), m["VICTORY_TEXTURE_NO_WAIT"], (("1", tr("An")), ("", tr("Aus"))), 1, 0
+        )
+        self.note_texwait.configure(text=TEX_NO_WAIT_TEXT)
+        self.note_thin = self._choice(
+            eng, tr("Thin Lists"), m["VICTORY_THIN"], (("1", tr("An")), ("", tr("Aus"))), 1, 1
+        )
+        self.note_thin.configure(text=THIN_TEXT)
+        self.note_relay = self._choice(
+            eng, tr("Relay"), m["VICTORY_RELAY"], (("2", "2"), ("1", "1"), ("0", tr("Aus"))), 2, 0
+        )
+        self.note_relay.configure(text=RELAY_TEXT)
+        self.note_card_steps = self._choice(
+            eng, tr("Card Steps"), m["VICTORY_CARD_STEPS"], (("2", "2"), ("1", "1"), ("0", tr("Aus"))), 2, 1
+        )
+        self.note_card_steps.configure(text=CARD_STEPS_TEXT)
+        self.note_indirect = self._choice(
+            eng, tr("Indirect Batch"), m["VICTORY_INDIRECT_BATCH"], (("2", "2"), ("1", "1"), ("0", tr("Aus"))), 3, 0
+        )
+        self.note_indirect.configure(text=INDIRECT_TEXT)
+        self.note_card_buf = self._choice(
+            eng, tr("Card-Compares ab (KB)"), m["VICTORY_CARD_BUFFERS_MIN_KB"], (("64", "64"), ("1024", "1024")), 3, 1
+        )
+        self.note_card_buf.configure(text=CARD_BUF_TEXT)
+        self.note_join = self._choice(
+            eng, tr("Join Parts"), m["VICTORY_JOIN_PARTS"], (("8", "8"), ("", tr("Aus"))), 4, 0
+        )
+        self.note_join.configure(text=JOIN_TEXT)
+        self.note_port = self._choice(
+            eng, tr("Constants in place"), m["VICTORY_PORT_CONSTANTS"], (("", tr("Aus")), ("1", tr("An"))), 4, 1
+        )
+        self.note_port.configure(text=PORT_CONST_TEXT)
+        self.note_async_sub = self._choice(
+            eng, tr("Async Submit"), m["VICTORY_ASYNC_SUBMIT"], (("", tr("Aus")), ("1", tr("An"))), 5, 0
+        )
+        self.note_async_sub.configure(text=ASYNC_SUB_TEXT)
+
         binds_row = tk.Frame(gfx, bg=SURFACE)
         binds_row.pack(fill="x", pady=(0, 10))
         binds_text = tk.Frame(binds_row, bg=SURFACE)
@@ -3224,6 +3334,12 @@ def main() -> None:
             assert "VICTORY_MENU_S_RES=540" in lines
             assert backend.S_RES_TO_DLSS["540"] == "performance"
             assert backend.DLSS_TO_S_RES["dlaa"] == "1080"
+            assert menu["VICTORY_AMBIENT"] == "0.8" and menu["VICTORY_RELAY"] == "2"
+            menu["VICTORY_EARLY_DEPTH"] = ""
+            menu["VICTORY_BVH_BUILDER"] = "1"
+            backend.write_menu(menu)
+            lines = backend.MENU_FILE.read_text(encoding="utf-8").splitlines()
+            assert "VICTORY_EARLY_DEPTH=" in lines and "VICTORY_BVH_BUILDER=1" in lines
         backend.MENU_FILE = saved_menu
 
         sample["slot_evict"] = "0"

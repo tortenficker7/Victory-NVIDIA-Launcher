@@ -1,6 +1,6 @@
 # Victory NVIDIA Launcher
 
-**Version 1.3.0**
+**Version 1.4.0**
 
 A Windows launcher for the [Victory NVIDIA fork](https://github.com/trustno1-coder/VIctory-NVIDIA). It sets up what the program needs, then starts the game from a copy you already have.
 
@@ -13,6 +13,12 @@ Made by T3KKR.
 Download **Victory-Launcher.zip** from the [latest release](https://github.com/tortenficker7/Victory-NVIDIA-Launcher/releases/latest). Unzip it and double-click `Start.bat`.
 
 ## Changelog
+
+### 1.4.0
+
+- Full F1 picture/engine controls before start: light/reflection/fog estimates, heat haze & decals, soft views, ray tracing toggle.
+- Engine speed knobs: early depth, skip copy-backs, texture no-wait, thin lists, relay/card/indirect stages, join parts, constants in place, async submit.
+- Empty “off” values for on-by-default switches are written correctly into `victory-settings.txt`.
 
 ### 1.3.0
 

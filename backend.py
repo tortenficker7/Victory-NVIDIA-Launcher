@@ -28,7 +28,7 @@ LOCAL_ZIP = Path(r"C:\Users\Stevus\Downloads\VIctory-NVIDIA-main.zip")
 REPO_PAGE = "https://github.com/trustno1-coder/VIctory-NVIDIA"
 LAUNCHER_PAGE = "https://github.com/tortenficker7/Victory-NVIDIA-Launcher"
 # Launcher package version (GitHub release / ZIP). Bump when shipping an update.
-LAUNCHER_VERSION = "1.3.0"
+LAUNCHER_VERSION = "1.4.0"
 LAUNCHER_COMMIT = "https://api.github.com/repos/tortenficker7/Victory-NVIDIA-Launcher/commits/main"
 LAUNCHER_RAW = "https://raw.githubusercontent.com/tortenficker7/Victory-NVIDIA-Launcher/main/"
 LAUNCHER_FILES = ("launcher.py", "backend.py", "i18n.py")
@@ -69,6 +69,42 @@ MENU_KEYS = {
     "VICTORY_IME_ENGLISH": ("", ("", "1")),
     "VICTORY_FPS_LINE": ("1", ("1", "0")),
     "VICTORY_PANEL": ("0", ("0", "1")),
+    # Picture / lighting (F1) — defaults match victory.exe SETTINGS.
+    "VICTORY_AMBIENT": ("0.8", ("0.8", "1", "0.5", "")),
+    "VICTORY_AMBIENT_SPECULAR": ("1", ("1", "")),
+    "VICTORY_AMBIENT_AIR": ("1.5", ("1.5", "1", "2", "")),
+    "VICTORY_BVH_BUILDER": ("", ("", "1")),
+    "VICTORY_LEAVE_OUT": (
+        "02384a60fda6f2d0,731a39171b568298",
+        ("02384a60fda6f2d0,731a39171b568298", ""),
+    ),
+    "VICTORY_SOFT_VIEWS": ("copies", ("copies", "")),
+    # Engine / performance (F1) — set before start; most need a restart.
+    "VICTORY_EARLY_DEPTH": ("1", ("1", "")),
+    "VICTORY_WC_NO_BACK": ("1", ("1", "")),
+    "VICTORY_TEXTURE_NO_WAIT": ("1", ("1", "")),
+    "VICTORY_RELAY": ("2", ("2", "1", "0")),
+    "VICTORY_CARD_STEPS": ("2", ("2", "1", "0")),
+    "VICTORY_INDIRECT_BATCH": ("2", ("2", "1", "0")),
+    "VICTORY_CARD_BUFFERS_MIN_KB": ("64", ("64", "1024")),
+    "VICTORY_PORT_CONSTANTS": ("", ("", "1")),
+    "VICTORY_THIN": ("1", ("1", "")),
+    "VICTORY_JOIN_PARTS": ("8", ("8", "")),
+    "VICTORY_ASYNC_SUBMIT": ("", ("", "1")),
+}
+
+# Empty value must be written so victory play clears the SETTINGS default (F1 OFF).
+CLEARABLE_DEFAULTS = {
+    "VICTORY_AMBIENT",
+    "VICTORY_AMBIENT_SPECULAR",
+    "VICTORY_AMBIENT_AIR",
+    "VICTORY_LEAVE_OUT",
+    "VICTORY_SOFT_VIEWS",
+    "VICTORY_EARLY_DEPTH",
+    "VICTORY_WC_NO_BACK",
+    "VICTORY_TEXTURE_NO_WAIT",
+    "VICTORY_THIN",
+    "VICTORY_JOIN_PARTS",
 }
 
 # Defaults written the first time bindings.ini is opened (same as victory.exe).
@@ -469,10 +505,16 @@ def write_menu(values: dict) -> None:
         lines = ["# Saved by the Victory launcher and the F1 menu"]
     present = {line.partition("=")[0].strip() for line in lines if "=" in line}
     # A key that was never in the file stays out while unset: `victory play` asks some
-    # questions (MFG Unlocker) only while no choice is saved.
-    values = {key: value for key, value in values.items() if value or key in present}
-    kept = [line for line in lines if line.strip() and line.partition("=")[0].strip() not in values]
-    kept += [f"{key}={value}" for key, value in values.items()]
+    # questions (MFG Unlocker) only while no choice is saved. Keys in CLEARABLE_DEFAULTS
+    # must write an empty value so the engine drops its built-in ON/default.
+    filtered = {}
+    for key, value in values.items():
+        if key not in MENU_KEYS:
+            continue
+        if value or key in present or key in CLEARABLE_DEFAULTS:
+            filtered[key] = value
+    kept = [line for line in lines if line.strip() and line.partition("=")[0].strip() not in filtered]
+    kept += [f"{key}={value}" for key, value in filtered.items()]
     MENU_FILE.parent.mkdir(parents=True, exist_ok=True)
     temporary = MENU_FILE.with_suffix(".tmp")
     temporary.write_text("\r\n".join(kept) + "\r\n", encoding="utf-8", newline="")
