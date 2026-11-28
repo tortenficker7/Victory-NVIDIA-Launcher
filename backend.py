@@ -28,7 +28,7 @@ LOCAL_ZIP = Path(r"C:\Users\Stevus\Downloads\VIctory-NVIDIA-main.zip")
 REPO_PAGE = "https://github.com/trustno1-coder/VIctory-NVIDIA"
 LAUNCHER_PAGE = "https://github.com/tortenficker7/Victory-NVIDIA-Launcher"
 # Launcher package version (GitHub release / ZIP). Bump when shipping an update.
-LAUNCHER_VERSION = "1.2.0"
+LAUNCHER_VERSION = "1.3.0"
 LAUNCHER_COMMIT = "https://api.github.com/repos/tortenficker7/Victory-NVIDIA-Launcher/commits/main"
 LAUNCHER_RAW = "https://raw.githubusercontent.com/tortenficker7/Victory-NVIDIA-Launcher/main/"
 LAUNCHER_FILES = ("launcher.py", "backend.py", "i18n.py")
@@ -43,6 +43,7 @@ CARGO = Path.home() / ".cargo" / "bin" / "cargo.exe"
 # Where `victory play` keeps everything (settings of the F1 menu, logs, NVIDIA's files).
 VICTORY_HOME = Path(os.environ.get("LOCALAPPDATA", "")) / "victory"
 MENU_FILE = VICTORY_HOME / "victory-settings.txt"
+BINDINGS_FILE = VICTORY_HOME / "bindings.ini"
 PLAY_LOGS = VICTORY_HOME / "logs"
 NVIDIA_DIR = VICTORY_HOME / "nvidia-sdk" / "Streamline" / "bin" / "x64"
 AMD_DIR = VICTORY_HOME / "amd-fidelityfx"
@@ -62,6 +63,49 @@ MENU_KEYS = {
     "VICTORY_MFG_UNLOCKER": ("", ("", "1")),
     "VICTORY_WATER_LIGHT": ("", ("", "0")),
     "VICTORY_FULLSCREEN": ("", ("", "1")),
+    # v2026.11.28.02 / .03 — mouse and keyboard (ItsMK1), capture, layout, HUD.
+    "VICTORY_MNK": ("", ("", "1")),
+    "VICTORY_MOUSE_CAPTURE": ("", ("", "1")),
+    "VICTORY_IME_ENGLISH": ("", ("", "1")),
+    "VICTORY_FPS_LINE": ("1", ("1", "0")),
+    "VICTORY_PANEL": ("0", ("0", "1")),
+}
+
+# Defaults written the first time bindings.ini is opened (same as victory.exe).
+DEFAULT_BINDINGS = """# Edit while the game is closed, or save for your next launch.
+# Multiple keys for one button are separated by commas. Mouse1 = left, Mouse2 = right.
+# A-Z, 0-9, named keys below, or Windows virtual key codes such as 0xA2.
+# Sensitivity is stick deflection per cursor pixel over an 8 ms polling interval.
+Sensitivity = 0.135
+MoveUp = W
+MoveDown = S
+MoveLeft = A
+MoveRight = D
+RT = Mouse1
+LT = Mouse2
+A = Shift, Enter
+B = R, Backspace
+X = Space
+Y = F
+LB = Tab
+RB = Q
+LS = Ctrl
+RS = Mouse3
+Menu = Esc
+View = V
+DpadUp = Up
+DpadDown = Down
+DpadLeft = Left
+DpadRight = Right
+"""
+
+# Launcher toggles that victory.exe reads from victory-settings.txt (not VICTORY_MENU_*).
+# UI "" = engine default (line removed); "0" turns the feature off.
+FILE_OVERRIDES = {
+    "slot_evict": "VICTORY_SLOT_EVICT",
+    "allocator_trim": "VICTORY_ALLOCATOR_TRIM",
+    "budget_pack": "VICTORY_BUDGET_PACK",
+    "tearing": "VICTORY_TEARING",
 }
 
 # F1 Series S picture ↔ DLSS (same pairing as victory.exe v2026.11.28.01).
@@ -91,6 +135,10 @@ DEFAULTS = {
     "slot_evict": "",
     "allocator_trim": "",
     "budget_pack": "",
+    # Immediate present (v2026.11.27.10); "0" waits for the display refresh.
+    "tearing": "",
+    # --framegen-ready: FG prepared but off, switchable in F1 (costs FPS).
+    "framegen_ready": False,
 }
 
 
@@ -158,20 +206,43 @@ def inside_repo(path: str) -> bool:
 
 
 def play_env(data: dict) -> dict:
-    """`victory play` clears every other VICTORY_ variable and sets its own."""
+    """`victory play` clears every other VICTORY_ variable and sets its own.
+
+    Path folders are kept (KEPT list in play.rs). Memory / tearing overrides are
+    written into victory-settings.txt via sync_file_overrides — not the env.
+    """
     env = {k: v for k, v in os.environ.items() if not k.startswith("VICTORY_")}
     if data.get("cache_dir"):
         env["VICTORY_CACHE_DIR"] = data["cache_dir"]
     if data.get("data_dir"):
         env["VICTORY_DATA_DIR"] = data["data_dir"]
-    # On by default in victory.exe ≥ v2026.11.28.01; only pass a value to turn one off.
-    if data.get("slot_evict") == "0":
-        env["VICTORY_SLOT_EVICT"] = "0"
-    if data.get("allocator_trim") == "0":
-        env["VICTORY_ALLOCATOR_TRIM"] = "0"
-    if data.get("budget_pack") == "0":
-        env["VICTORY_BUDGET_PACK"] = "0"
     return env
+
+
+def sync_file_overrides(data: dict) -> None:
+    """Write or remove non-menu play switches in victory-settings.txt."""
+    try:
+        lines = MENU_FILE.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = ["# Saved by the Victory launcher and the F1 menu"]
+    drop = {env_key for env_key in FILE_OVERRIDES.values()}
+    kept = [line for line in lines if line.partition("=")[0].strip() not in drop]
+    for setting_key, env_key in FILE_OVERRIDES.items():
+        value = data.get(setting_key) or ""
+        if value == "0":
+            kept.append(f"{env_key}=0")
+    MENU_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = MENU_FILE.with_suffix(".tmp")
+    temporary.write_text("\r\n".join(kept) + "\r\n", encoding="utf-8", newline="")
+    temporary.replace(MENU_FILE)
+
+
+def ensure_bindings_file() -> Path:
+    """Create bindings.ini with victory.exe defaults if it is missing."""
+    BINDINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    if not BINDINGS_FILE.is_file():
+        BINDINGS_FILE.write_text(DEFAULT_BINDINGS, encoding="utf-8", newline="\n")
+    return BINDINGS_FILE
 
 
 def read_menu() -> dict:
@@ -426,9 +497,15 @@ def runner_exe(data: dict) -> Path | None:
 
 def play_command(data: dict) -> list[str]:
     exe = runner_exe(data)
+    ready = bool(data.get("framegen_ready"))
     if data.get("runner") == "built":
-        return [str(exe), "play", data["exe"]]
+        command = [str(exe), "play", data["exe"]]
+        if ready:
+            command.append("--framegen-ready")
+        return command
     # A start without arguments is a double click: the title beside the program.
+    if ready:
+        return [str(exe), "play", "--framegen-ready"]
     return [str(exe)]
 
 

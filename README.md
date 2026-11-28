@@ -1,6 +1,6 @@
 # Victory NVIDIA Launcher
 
-**Version 1.2.0**
+**Version 1.3.0**
 
 A Windows launcher for the [Victory NVIDIA fork](https://github.com/trustno1-coder/VIctory-NVIDIA). It sets up what the program needs, then starts the game from a copy you already have.
 
@@ -13,6 +13,13 @@ Made by T3KKR.
 Download **Victory-Launcher.zip** from the [latest release](https://github.com/tortenficker7/Victory-NVIDIA-Launcher/releases/latest). Unzip it and double-click `Start.bat`.
 
 ## Changelog
+
+### 1.3.0
+
+- Mouse and keyboard (`VICTORY_MNK`), mouse capture, English keyboard, FPS line, stats panel — matching F1 in victory.exe v2026.11.28.02 / .03.
+- Open `bindings.ini` from the Graphics card (same file F1 → KEY BINDINGS edits).
+- Immediate present toggle (`VICTORY_TEARING=0` to wait for refresh) and **Prepare frame gen** (`--framegen-ready`).
+- Memory packing / tearing are written into `victory-settings.txt` so `victory play` actually applies them.
 
 ### 1.2.0
 
@@ -36,7 +43,7 @@ You still need your own game. Rust is only needed if you choose **Built yourself
 
 - German or English. It follows the Windows language. The flag next to the bell switches it.
 - Finds the game exe in the folder you picked.
-- Uses the same graphics options as the F1 menu in the game: console, Series X / Series S picture size, DLSS, frame generation, FPS limit, memory packing toggles, and the other player-facing switches.
+- Uses the same graphics options as the F1 menu in the game: console, Series X / Series S picture size, DLSS, frame generation, FPS limit, mouse and keyboard, memory packing, tearing, frame-gen ready, and the other player-facing switches.
 - Preloads shaders. The bar shows shaders, pipelines, and the pipeline library, and a rough estimate of when the game is playable.
 - Asks before Play if shaders have never been preloaded.
 - Shares saves. Export writes a zip into `Saves` inside the game folder. Import is applied the next time the game starts, and the current save is zipped first. The game's own settings container stays out of a shared save.

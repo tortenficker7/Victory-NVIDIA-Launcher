@@ -40,6 +40,7 @@ from backend import (
     cargo_command,
     child_pids,
     download_zip,
+    ensure_bindings_file,
     export_save,
     extract_source,
     find_executable,
@@ -77,6 +78,7 @@ from backend import (
     save_settings,
     stage_save,
     short_sha,
+    sync_file_overrides,
     toml_string,
     victory_exe,
     write_menu,
@@ -137,6 +139,13 @@ FPS_TEXT = tr("Obergrenze für die Bildrate. 30 ist die eigene Rate des Spiels."
 DLSS_PRESET_TEXT = tr("Welches DLSS-Modell benutzt wird. Standard lässt NVIDIA entscheiden.")
 WATER_TEXT = tr("Das gekachelte Licht auf dem Wasser. Aus, falls es Probleme macht.")
 MFG_TEXT = tr("Fremd-Mod (github.com/dashdogy/MFG-Unlocker), schaltet DLSS Frame Generation auf RTX 20 und 30 frei. Wird beim Start einmal heruntergeladen. Im Spiel: Rücktaste öffnet sein Menü.")
+MNK_TEXT = tr("Maus und Tastatur statt Controller. F1 → MOUSE AND KEYBOARD → An, dann neu starten. Belegungen in bindings.ini oder unter F1 → KEY BINDINGS.")
+MOUSE_CAPTURE_TEXT = tr("Maus im Spielfenster halten. Mit MnK oft an; bei F1 wird die Maus ohnehin freigegeben.")
+IME_TEXT = tr("Erzwingt englisches Tastaturlayout (hilft bei AZERTY und ähnlichen Layouts).")
+FPS_LINE_TEXT = tr("Kleine FPS-Anzeige oben im Bild.")
+PANEL_TEXT = tr("Statistik-Panel (auch per F3 umschaltbar).")
+TEARING_TEXT = tr("Bilder sofort zeigen statt auf den Bildschirm-Refresh zu warten. Aus = etwas glatter, oft etwas weniger FPS.")
+FRAMEGEN_READY_TEXT = tr("Frame Generation vorbereiten, aber aus lassen — im F1 während der Session umschaltbar. Kostet FPS. Nur nötig, wenn du FG live anschalten willst.")
 RUNNER_TEXT = {
     "release": tr("Die fertige victory.exe aus deinem Spielordner. Kein Bauen nötig."),
     "built": tr("Aus dem neuesten Quellcode selbst gebaut. Nur nötig, wenn du Fixes willst, die noch in keiner Release sind."),
@@ -847,6 +856,8 @@ class Launcher:
         self.slot_evict = tk.StringVar(value=s.get("slot_evict") or "")
         self.allocator_trim = tk.StringVar(value=s.get("allocator_trim") or "")
         self.budget_pack = tk.StringVar(value=s.get("budget_pack") or "")
+        self.tearing = tk.StringVar(value=s.get("tearing") or "")
+        self.framegen_ready = tk.StringVar(value="1" if s.get("framegen_ready") else "0")
         for var in (
             self.preload_then_play,
             self.game_dir,
@@ -860,6 +871,8 @@ class Launcher:
             self.slot_evict,
             self.allocator_trim,
             self.budget_pack,
+            self.tearing,
+            self.framegen_ready,
         ):
             var.trace_add("write", lambda *_: self._changed())
 
@@ -870,6 +883,17 @@ class Launcher:
         self._menu_prev = {key: var.get() for key, var in self.menu_vars.items()}
         for var in self.menu_vars.values():
             var.trace_add("write", lambda *_: self._menu_changed())
+        try:
+            sync_file_overrides(
+                {
+                    "slot_evict": self.slot_evict.get(),
+                    "allocator_trim": self.allocator_trim.get(),
+                    "budget_pack": self.budget_pack.get(),
+                    "tearing": self.tearing.get(),
+                }
+            )
+        except OSError:
+            pass
 
     def reload_menu(self) -> None:
         self.menu_loading = True
@@ -933,6 +957,8 @@ class Launcher:
                 "slot_evict": self.slot_evict.get(),
                 "allocator_trim": self.allocator_trim.get(),
                 "budget_pack": self.budget_pack.get(),
+                "tearing": self.tearing.get(),
+                "framegen_ready": self.framegen_ready.get() == "1",
             }
         )
         return data
@@ -947,6 +973,10 @@ class Launcher:
         self.save_job = None
         data = self.collect()
         self.settings = data
+        try:
+            sync_file_overrides(data)
+        except OSError as exc:
+            self.write(tr("Spieleinstellungen nicht gespeichert: {exc}").format(exc=exc))
         save_settings(data)
         if (REPO / "Cargo.toml").is_file() and not any(
             inside_repo(data[k]) for k in ("game_dir", "exe", "cache_dir", "data_dir")
@@ -1263,18 +1293,69 @@ class Launcher:
             grid, tr("MFG Unlocker (RTX 20/30)"), m["VICTORY_MFG_UNLOCKER"], (("", tr("Aus")), ("1", tr("An"))), 4, 1
         )
         self.note_mfg.configure(text=MFG_TEXT)
+        self.note_mnk = self._choice(
+            grid, tr("Maus und Tastatur"), m["VICTORY_MNK"], (("", tr("Aus")), ("1", tr("An"))), 5, 0
+        )
+        self.note_mnk.configure(text=MNK_TEXT)
+        self.note_mouse_capture = self._choice(
+            grid, tr("Maus einfangen"), m["VICTORY_MOUSE_CAPTURE"], (("", tr("Aus")), ("1", tr("An"))), 5, 1
+        )
+        self.note_mouse_capture.configure(text=MOUSE_CAPTURE_TEXT)
+        self.note_ime = self._choice(
+            grid, tr("Englische Tastatur"), m["VICTORY_IME_ENGLISH"], (("", tr("Aus")), ("1", tr("An"))), 6, 0
+        )
+        self.note_ime.configure(text=IME_TEXT)
+        self.note_fps_line = self._choice(
+            grid, tr("FPS oben"), m["VICTORY_FPS_LINE"], (("1", tr("An")), ("0", tr("Aus"))), 6, 1
+        )
+        self.note_fps_line.configure(text=FPS_LINE_TEXT)
+        self.note_panel = self._choice(
+            grid, tr("Stats-Panel (F3)"), m["VICTORY_PANEL"], (("0", tr("Aus")), ("1", tr("An"))), 7, 0
+        )
+        self.note_panel.configure(text=PANEL_TEXT)
+        self.note_tearing = self._choice(
+            grid, tr("Sofort-Present"), self.tearing, (("", tr("An")), ("0", tr("Aus"))), 7, 1
+        )
+        self.note_tearing.configure(text=TEARING_TEXT)
+        self.note_framegen_ready = self._choice(
+            grid,
+            tr("Frame-Gen vorbereiten"),
+            self.framegen_ready,
+            (("0", tr("Aus")), ("1", tr("An"))),
+            8,
+            0,
+        )
+        self.note_framegen_ready.configure(text=FRAMEGEN_READY_TEXT)
         self.note_slot_evict = self._choice(
-            grid, tr("Textur-Slots freigeben"), self.slot_evict, (("", tr("An")), ("0", tr("Aus"))), 5, 0
+            grid, tr("Textur-Slots freigeben"), self.slot_evict, (("", tr("An")), ("0", tr("Aus"))), 9, 0
         )
         self.note_allocator_trim = self._choice(
-            grid, tr("Allocator aufräumen"), self.allocator_trim, (("", tr("An")), ("0", tr("Aus"))), 5, 1
+            grid, tr("Allocator aufräumen"), self.allocator_trim, (("", tr("An")), ("0", tr("Aus"))), 9, 1
         )
         self.note_budget_pack = self._choice(
-            grid, tr("Kleine Buffer teilen"), self.budget_pack, (("", tr("An")), ("0", tr("Aus"))), 6, 0
+            grid, tr("Kleine Buffer teilen"), self.budget_pack, (("", tr("An")), ("0", tr("Aus"))), 10, 0
         )
         self.note_slot_evict.configure(text=MEMORY_TEXT)
         self.note_allocator_trim.configure(text=MEMORY_TEXT)
         self.note_budget_pack.configure(text=MEMORY_TEXT)
+        binds_row = tk.Frame(gfx, bg=SURFACE)
+        binds_row.pack(fill="x", pady=(0, 10))
+        binds_text = tk.Frame(binds_row, bg=SURFACE)
+        binds_text.pack(side="left", fill="x", expand=True)
+        tk.Label(binds_text, text=tr("Tastenbelegung (MnK)"), bg=SURFACE, fg=TEXT, font=(FONT_SEMI, 11), anchor="w").pack(
+            fill="x"
+        )
+        tk.Label(
+            binds_text,
+            text=tr("bindings.ini unter %LOCALAPPDATA%\\victory. Im Spiel auch unter F1 → KEY BINDINGS."),
+            bg=SURFACE,
+            fg=MUTED,
+            font=(FONT, 9),
+            anchor="w",
+            justify="left",
+            wraplength=520,
+        ).pack(fill="x")
+        HoverButton(binds_row, tr("bindings.ini öffnen"), self.open_bindings).pack(side="right")
         tk.Frame(gfx, bg=BORDER, height=1).pack(fill="x", pady=(2, 14))
         nvidia_row = tk.Frame(gfx, bg=SURFACE)
         nvidia_row.pack(fill="x")
@@ -1599,6 +1680,10 @@ class Launcher:
                 bits.append(f"{kind} {m['VICTORY_MENU_FRAMEGEN']}×")
             if m["VICTORY_MFG_UNLOCKER"] == "1":
                 bits.append("MFG Unlocker")
+        if m.get("VICTORY_MNK") == "1":
+            bits.append("MnK")
+        if data.get("framegen_ready"):
+            bits.append("FG-ready")
         fps = m["VICTORY_MENU_FPS"]
         bits.append(tr("ohne FPS-Limit") if fps == "1000" else f"{fps} FPS")
         return True, tr("Bereit zum Spielen"), " · ".join(bits)
@@ -1650,6 +1735,17 @@ class Launcher:
         self.note_fg_type.configure(text=fg_note)
         self.note_fullscreen.configure(
             text=tr("Randloses Vollbild statt Fenster.") if m["VICTORY_FULLSCREEN"] == "1" else tr("Läuft im Fenster.")
+        )
+        self.note_mnk.configure(
+            text=MNK_TEXT
+            if m.get("VICTORY_MNK") == "1"
+            else tr("Aus: Controller. An: Maus/Tastatur (Neustart nötig).")
+        )
+        self.note_framegen_ready.configure(
+            text=FRAMEGEN_READY_TEXT if self.framegen_ready.get() == "1" else tr("Frame Generation nur über F1 / Menü, ohne Vorbereitung.")
+        )
+        self.note_tearing.configure(
+            text=TEARING_TEXT if self.tearing.get() != "0" else tr("Present wartet auf den Bildschirm-Refresh.")
         )
 
         amd = has_amd_files()
@@ -3015,6 +3111,13 @@ class Launcher:
 
     # ---------- play ----------
 
+    def open_bindings(self) -> None:
+        try:
+            path = ensure_bindings_file()
+            os.startfile(path)  # noqa: S606 — Windows opens with the default editor
+        except OSError as exc:
+            messagebox.showerror("Victory", tr("Konnte bindings.ini nicht öffnen: {exc}").format(exc=exc))
+
     def start_game(self) -> None:
         self.save_now()
         data = self.collect()
@@ -3028,6 +3131,11 @@ class Launcher:
             tr("Die Shader sind noch nicht vorgeladen. Das Spiel kann dann ruckeln, weil es sie erst beim Spielen baut.\n\nTrotzdem jetzt spielen?"),
         ):
             return
+        if self.menu_vars["VICTORY_MNK"].get() == "1":
+            try:
+                ensure_bindings_file()
+            except OSError:
+                pass
         command = play_command(data)
         self.write(tr("Starte ") + " ".join(command))
         try:
@@ -3121,12 +3229,31 @@ def main() -> None:
         sample["slot_evict"] = "0"
         sample["allocator_trim"] = ""
         sample["budget_pack"] = "0"
-        env = play_env(sample)
-        assert env["VICTORY_SLOT_EVICT"] == "0" and env["VICTORY_BUDGET_PACK"] == "0"
-        assert "VICTORY_ALLOCATOR_TRIM" not in env
+        sample["tearing"] = "0"
+        with tempfile.TemporaryDirectory() as folder:
+            backend.MENU_FILE = Path(folder) / "victory-settings.txt"
+            backend.MENU_FILE.write_text("# test\r\nVICTORY_MENU_DLSS=quality\r\n", encoding="utf-8")
+            backend.sync_file_overrides(sample)
+            lines = backend.MENU_FILE.read_text(encoding="utf-8").splitlines()
+            assert "VICTORY_SLOT_EVICT=0" in lines and "VICTORY_BUDGET_PACK=0" in lines
+            assert "VICTORY_TEARING=0" in lines
+            assert not any(l.startswith("VICTORY_ALLOCATOR_TRIM") for l in lines)
+            sample["slot_evict"] = ""
+            sample["tearing"] = ""
+            backend.sync_file_overrides(sample)
+            lines = backend.MENU_FILE.read_text(encoding="utf-8").splitlines()
+            assert not any(l.startswith("VICTORY_SLOT_EVICT") for l in lines)
+            assert not any(l.startswith("VICTORY_TEARING") for l in lines)
+        backend.MENU_FILE = saved_menu
 
         sample["runner"] = "release"
+        sample["framegen_ready"] = True
+        assert play_command(sample) == [r"D:\spiele\titel\victory.exe", "play", "--framegen-ready"]
+        sample["framegen_ready"] = False
+        assert play_command(sample) == [r"D:\spiele\titel\victory.exe"]
         assert preload_command(sample) == [r"D:\spiele\titel\victory.exe", "play", "--preload"]
+        assert "VICTORY_MNK" in backend.MENU_KEYS
+        assert backend.BINDINGS_FILE.name == "bindings.ini"
         p = PreloadProgress(shader_total=20000)
         assert p.fraction() == 0.0
         p.feed("Preloading shaders: every shader of the title is translated, then ...")
