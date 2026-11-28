@@ -1016,14 +1016,18 @@ class Launcher:
         finally:
             self.menu_loading = False
             self._menu_syncing = False
+        for open_section in getattr(self, "_preset_expanders", ()):
+            open_section()
         label = tr(preset["label"])
         self.write(tr("Preset „{name}“ übernommen.").format(name=label))
         self.refresh()
         messagebox.showinfo(
             "Victory",
-            tr("Preset „{name}“ ist aktiv.\n\n{blurb}\n\nBeim nächsten Start gelten die Werte. Feinschliff geht weiter unten.").format(
-                name=label, blurb=tr(preset["blurb"])
-            ),
+            tr(
+                "Preset „{name}“ ist aktiv.\n\n{blurb}\n\n"
+                "Gesetzt: Grafik, Bildqualität, Engine & Tempo, Speicher/Present.\n"
+                "Beim nächsten Start gelten die Werte. Feinschliff geht in den aufgeklappten Abschnitten."
+            ).format(name=label, blurb=tr(preset["blurb"])),
         )
 
     def _changed(self) -> None:
@@ -1218,15 +1222,20 @@ class Launcher:
         head.pack(fill="x")
         body = tk.Frame(holder, bg=SURFACE)
 
+        def open_body() -> None:
+            if not body.winfo_ismapped():
+                body.pack(fill="x", padx=20, pady=(0, 18))
+                head.configure(text="▾  " + title)
+
         def flip(_event=None):
             if body.winfo_ismapped():
                 body.pack_forget()
                 head.configure(text="▸  " + title)
             else:
-                body.pack(fill="x", padx=20, pady=(0, 18))
-                head.configure(text="▾  " + title)
+                open_body()
 
         head.bind("<Button-1>", flip)
+        body.open_section = open_body  # type: ignore[attr-defined]
 
         def tint(hot: bool) -> None:
             start, end = head.cget("bg"), SURFACE_HI if hot else SURFACE
@@ -1298,7 +1307,7 @@ class Launcher:
         tk.Label(preset_text, text=tr("Leistungs-Presets"), bg=SURFACE, fg=TEXT, font=(FONT_SEMI, 11), anchor="w").pack(fill="x")
         self.preset_note = tk.Label(
             preset_text,
-            text=tr("Ein Klick setzt Bild, Frame-Gen und Engine auf einmal. Danach kannst du noch nachjustieren."),
+            text=tr("Ein Klick setzt Grafik, Bildqualität und Engine & Tempo. Danach kannst du noch nachjustieren."),
             bg=SURFACE,
             fg=MUTED,
             font=(FONT, 9),
@@ -1424,6 +1433,7 @@ class Launcher:
         self.note_budget_pack.configure(text=MEMORY_TEXT)
 
         picture, _ = self._expander(gfx, tr("Bildqualität (vor dem Start)"))
+        self._preset_expanders = [picture.open_section]  # type: ignore[attr-defined]
         pic = tk.Frame(picture, bg=SURFACE)
         pic.pack(fill="x")
         self.note_ambient = self._choice(
@@ -1467,6 +1477,7 @@ class Launcher:
         self.note_bvh.configure(text=BVH_TEXT)
 
         engine, _ = self._expander(gfx, tr("Engine & Tempo (vor dem Start)"))
+        self._preset_expanders.append(engine.open_section)  # type: ignore[attr-defined]
         eng = tk.Frame(engine, bg=SURFACE)
         eng.pack(fill="x")
         self.note_early = self._choice(
@@ -1919,7 +1930,7 @@ class Launcher:
             )
         else:
             self.preset_note.configure(
-                text=tr("Ein Klick setzt Bild, Frame-Gen und Engine auf einmal. Danach kannst du noch nachjustieren.")
+                text=tr("Ein Klick setzt Grafik, Bildqualität und Engine & Tempo. Danach kannst du noch nachjustieren.")
             )
         self.note_mnk.configure(
             text=MNK_TEXT
@@ -3447,14 +3458,23 @@ def main() -> None:
         assert backend.BINDINGS_FILE.name == "bindings.ini"
         assert set(backend.PERFORMANCE_PRESETS) == {"schwach", "mittel", "stark"}
         for preset in backend.PERFORMANCE_PRESETS.values():
+            assert set(preset["menu"]) == backend.PRESET_MENU_KEYS
             for key, value in preset["menu"].items():
                 assert key in backend.MENU_KEYS
                 allowed = backend.MENU_KEYS[key][1]
                 assert allowed is None or value in allowed, f"{key}={value!r}"
+            for flag in ("slot_evict", "allocator_trim", "budget_pack", "tearing", "framegen_ready"):
+                assert flag in preset["launcher"]
         weak = backend.PERFORMANCE_PRESETS["schwach"]["menu"]
+        mid = backend.PERFORMANCE_PRESETS["mittel"]["menu"]
         strong = backend.PERFORMANCE_PRESETS["stark"]["menu"]
         assert weak["VICTORY_MENU_CONSOLE"] == "series-s" and weak["VICTORY_MENU_S_RES"] == "540"
+        assert weak["VICTORY_AMBIENT"] == "" and weak["VICTORY_THIN"] == "1"
+        assert mid["VICTORY_AMBIENT"] == "0.8" and mid["VICTORY_ASYNC_SUBMIT"] == "1"
         assert strong["VICTORY_MENU_CONSOLE"] == "series-x" and strong["VICTORY_MENU_DLSS"] == "dlaa"
+        assert strong["VICTORY_AMBIENT"] == "1" and strong["VICTORY_LEAVE_OUT"] == ""
+        assert strong["VICTORY_WC_NO_BACK"] == "" and strong["VICTORY_THIN"] == ""
+        assert backend.PERFORMANCE_PRESETS["stark"]["launcher"]["tearing"] == "0"
         p = PreloadProgress(shader_total=20000)
         assert p.fraction() == 0.0
         p.feed("Preloading shaders: every shader of the title is translated, then ...")

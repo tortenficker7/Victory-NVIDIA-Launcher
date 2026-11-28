@@ -16,7 +16,7 @@ Download **Victory-Launcher.zip** from the [latest release](https://github.com/t
 
 ### 1.5.0
 
-- Performance presets on the Graphics card: **Low / Medium / High** (Schwach / Mittel / Stark) — one click sets console profile, resolution, DLSS, frame gen, lighting and engine knobs.
+- Performance presets on the Graphics card: **Low / Medium / High** (Schwach / Mittel / Stark) — one click sets console/resolution/DLSS/frame gen, **Bildqualität** (light/fog/haze/soft views) and **Engine & Tempo** (relay, thin, async, …) plus memory/present flags.
 
 ### 1.4.0
 

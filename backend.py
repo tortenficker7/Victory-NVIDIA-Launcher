@@ -150,12 +150,23 @@ DLSS_TO_S_RES = {value: key for key, value in S_RES_TO_DLSS.items()}
 
 LEAVE_OUT_SKIP = "02384a60fda6f2d0,731a39171b568298"
 
+# MnK / layout stay user-owned; every performance preset must set the rest.
+PRESET_SKIP_KEYS = frozenset(
+    {
+        "VICTORY_MNK",
+        "VICTORY_MOUSE_CAPTURE",
+        "VICTORY_IME_ENGLISH",
+        "VICTORY_MFG_UNLOCKER",
+    }
+)
+PRESET_MENU_KEYS = frozenset(MENU_KEYS) - PRESET_SKIP_KEYS
+
 # Built-in performance presets applied before start (menu + launcher overrides).
-# `menu`: F1 / victory-settings.txt keys. `launcher`: settings.json / file overrides.
+# Each preset sets Graphics + Bildqualität + Engine & Tempo + memory/present flags.
 PERFORMANCE_PRESETS = {
     "schwach": {
         "label": "Schwach",
-        "blurb": "Kartoffel-PCs: Series S, 540p, wenig Effekte, 30 FPS.",
+        "blurb": "Kartoffel-PCs: Series S 540p, Effekte aus, Engine auf Tempo, 30 FPS.",
         "menu": {
             "VICTORY_MENU_CONSOLE": "series-s",
             "VICTORY_MENU_S_RES": "540",
@@ -169,12 +180,14 @@ PERFORMANCE_PRESETS = {
             "VICTORY_FULLSCREEN": "1",
             "VICTORY_FPS_LINE": "1",
             "VICTORY_PANEL": "0",
+            # Bildqualität — strip lighting / haze for FPS
             "VICTORY_AMBIENT": "",
             "VICTORY_AMBIENT_SPECULAR": "",
             "VICTORY_AMBIENT_AIR": "",
             "VICTORY_BVH_BUILDER": "",
             "VICTORY_LEAVE_OUT": LEAVE_OUT_SKIP,
             "VICTORY_SOFT_VIEWS": "copies",
+            # Engine & Tempo — max speed knobs
             "VICTORY_EARLY_DEPTH": "1",
             "VICTORY_WC_NO_BACK": "1",
             "VICTORY_TEXTURE_NO_WAIT": "1",
@@ -197,7 +210,7 @@ PERFORMANCE_PRESETS = {
     },
     "mittel": {
         "label": "Mittel",
-        "blurb": "Ausgewogen: Series S 720p, DLSS Qualität, Frame-Gen 2×, 60 FPS.",
+        "blurb": "Ausgewogen: Series S 720p, Standard-Licht, Tempo + Async, Frame-Gen 2×, 60 FPS.",
         "menu": {
             "VICTORY_MENU_CONSOLE": "series-s",
             "VICTORY_MENU_S_RES": "720",
@@ -211,12 +224,14 @@ PERFORMANCE_PRESETS = {
             "VICTORY_FULLSCREEN": "1",
             "VICTORY_FPS_LINE": "1",
             "VICTORY_PANEL": "0",
+            # Bildqualität — engine defaults
             "VICTORY_AMBIENT": "0.8",
             "VICTORY_AMBIENT_SPECULAR": "1",
             "VICTORY_AMBIENT_AIR": "1.5",
             "VICTORY_BVH_BUILDER": "",
             "VICTORY_LEAVE_OUT": LEAVE_OUT_SKIP,
             "VICTORY_SOFT_VIEWS": "copies",
+            # Engine & Tempo — balanced
             "VICTORY_EARLY_DEPTH": "1",
             "VICTORY_WC_NO_BACK": "1",
             "VICTORY_TEXTURE_NO_WAIT": "1",
@@ -234,12 +249,12 @@ PERFORMANCE_PRESETS = {
             "allocator_trim": "",
             "budget_pack": "",
             "tearing": "",
-            "framegen_ready": False,
+            "framegen_ready": True,
         },
     },
     "stark": {
         "label": "Stark",
-        "blurb": "Starke PCs: Series X 1440p DLAA, Frame-Gen, alle Bild-Effekte.",
+        "blurb": "Starke PCs: Series X 1440p DLAA, volle Bildqualität, Engine auf Bildtreue, Frame-Gen.",
         "menu": {
             "VICTORY_MENU_CONSOLE": "series-x",
             "VICTORY_MENU_RES": "1440",
@@ -253,14 +268,16 @@ PERFORMANCE_PRESETS = {
             "VICTORY_FULLSCREEN": "1",
             "VICTORY_FPS_LINE": "1",
             "VICTORY_PANEL": "0",
+            # Bildqualität — max lighting / haze in
             "VICTORY_AMBIENT": "1",
             "VICTORY_AMBIENT_SPECULAR": "1",
             "VICTORY_AMBIENT_AIR": "2",
             "VICTORY_BVH_BUILDER": "",
             "VICTORY_LEAVE_OUT": "",
             "VICTORY_SOFT_VIEWS": "copies",
+            # Engine & Tempo — fidelity over aggressive skips
             "VICTORY_EARLY_DEPTH": "1",
-            "VICTORY_WC_NO_BACK": "1",
+            "VICTORY_WC_NO_BACK": "",
             "VICTORY_TEXTURE_NO_WAIT": "1",
             "VICTORY_RELAY": "2",
             "VICTORY_CARD_STEPS": "2",
@@ -275,8 +292,8 @@ PERFORMANCE_PRESETS = {
             "slot_evict": "",
             "allocator_trim": "",
             "budget_pack": "",
-            "tearing": "",
-            "framegen_ready": False,
+            "tearing": "0",
+            "framegen_ready": True,
         },
     },
 }
