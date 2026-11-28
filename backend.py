@@ -26,6 +26,11 @@ LOG_PATH = HOME / "launcher.log"
 LOCAL_ZIP = Path(r"C:\Users\Stevus\Downloads\VIctory-NVIDIA-main.zip")
 
 REPO_PAGE = "https://github.com/trustno1-coder/VIctory-NVIDIA"
+LAUNCHER_PAGE = "https://github.com/tortenficker7/Victory-NVIDIA-Launcher"
+LAUNCHER_COMMIT = "https://api.github.com/repos/tortenficker7/Victory-NVIDIA-Launcher/commits/main"
+LAUNCHER_RAW = "https://raw.githubusercontent.com/tortenficker7/Victory-NVIDIA-Launcher/main/"
+LAUNCHER_FILES = ("launcher.py", "backend.py", "i18n.py")
+LAUNCHER_EXTRA = ("Start.bat", "GUIDE.txt", "README.md")
 API_COMMIT = "https://api.github.com/repos/trustno1-coder/VIctory-NVIDIA/commits/main"
 API_RELEASE = "https://api.github.com/repos/trustno1-coder/VIctory-NVIDIA/releases/latest"
 ZIP_URL = "https://codeload.github.com/trustno1-coder/VIctory-NVIDIA/zip/refs/heads/main"
@@ -73,6 +78,7 @@ DEFAULTS = {
     "preload_shaders": 0,
     "news_seen_at": "",
     "lang": "",
+    "launcher_sha": "",
 }
 
 
@@ -797,6 +803,67 @@ def github_head() -> dict:
         "message": ((commit.get("message") or "").splitlines() or [""])[0],
         "date": ((commit.get("committer") or {}).get("date") or ""),
     }
+
+
+def launcher_head() -> dict:
+    """Newest commit of the launcher repository (not the Victory engine)."""
+    request = urllib.request.Request(
+        LAUNCHER_COMMIT,
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "victory-launcher"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    commit = payload.get("commit") or {}
+    return {
+        "sha": payload.get("sha") or "",
+        "message": ((commit.get("message") or "").splitlines() or [""])[0],
+    }
+
+
+def launcher_file_ok(name: str, data: bytes) -> bool:
+    """Reject a download that is empty, binary, or not this launcher."""
+    if not data or b"\x00" in data[:200]:
+        return False
+    text = data.decode("utf-8", errors="replace")
+    if name == "launcher.py":
+        return "class Launcher" in text and len(data) > 1000
+    if name == "backend.py":
+        return "def load_settings" in text and "def save_settings" in text and len(data) > 500
+    if name == "i18n.py":
+        return "def tr(" in text and len(data) > 200
+    return True
+
+
+def download_launcher(dest: Path) -> None:
+    """Save the launcher files from main into `dest`. Required files are checked first."""
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in LAUNCHER_FILES + LAUNCHER_EXTRA:
+        request = urllib.request.Request(LAUNCHER_RAW + name, headers={"User-Agent": "victory-launcher"})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                data = response.read()
+        except urllib.error.HTTPError as exc:
+            if name in LAUNCHER_EXTRA and exc.code == 404:
+                continue
+            raise
+        if name in LAUNCHER_FILES and not launcher_file_ok(name, data):
+            raise RuntimeError(tr("Die geladene Datei {name} sieht nicht nach dem Launcher aus.").format(name=name))
+        (dest / name).write_bytes(data)
+
+
+def apply_launcher_update(src: Path, home: Path) -> None:
+    """Replace the launcher files in `home` with the checked copies in `src`."""
+    for name in LAUNCHER_FILES:
+        path = src / name
+        if not path.is_file() or not launcher_file_ok(name, path.read_bytes()):
+            raise RuntimeError(tr("Die geladene Datei {name} sieht nicht nach dem Launcher aus.").format(name=name))
+    for name in LAUNCHER_FILES + LAUNCHER_EXTRA:
+        source = src / name
+        if not source.is_file():
+            continue
+        temporary = home / (name + ".new")
+        temporary.write_bytes(source.read_bytes())
+        temporary.replace(home / name)
 
 
 def github_release() -> dict:

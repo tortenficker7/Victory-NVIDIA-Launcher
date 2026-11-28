@@ -6,6 +6,7 @@ import json
 import math
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -42,9 +43,12 @@ from backend import (
     export_save,
     extract_source,
     find_executable,
+    apply_launcher_update,
+    download_launcher,
     github_head,
     github_news,
     github_release,
+    launcher_head,
     has_amd_files,
     has_nvidia_files,
     inside_repo,
@@ -967,6 +971,7 @@ class Launcher:
             self.bell_key = None
             self._draw_bell()
             self._draw_flag()
+            self._draw_update_btn()
         else:
             c.itemconfig(self._header_bg, image=image)
 
@@ -1398,6 +1403,7 @@ class Launcher:
         HoverButton(mini_row, tr("Einrichten"), self.toggle_overlay).pack(side="right", padx=(0, 10))
         self.mini_flag = tk.Canvas(mini_row, width=40, height=40, bg=BG, highlightthickness=0, bd=0, cursor="hand2")
         self.mini_flag.pack(side="right", padx=(0, 8))
+        HoverButton(mini_row, tr("Update"), self.update_launcher, kind="ghost").pack(side="right", padx=(0, 8))
         self.mini_flag.bind("<Button-1>", lambda _e: self.toggle_language())
         self._paint_flag(self.mini_flag, 20, 20)
         mini_text = tk.Frame(mini_row, bg=BG)
@@ -1448,7 +1454,10 @@ class Launcher:
             self.cancel_preload()
         self.settings["lang"] = "en" if LANG == "de" else "de"
         self.save_now()
-        script = str(Path(__file__).resolve())
+        self._restart()
+
+    def _restart(self) -> None:
+        script = str((HOME / "launcher.py").resolve())
         os.execv(sys.executable, [sys.executable, script])
 
     def toggle_overlay(self) -> None:
@@ -1912,9 +1921,20 @@ class Launcher:
         elif kind == "idle":
             self.busy = ""
         elif kind == "error":
+            was_launcher = self.busy == "launcher"
             self.busy = ""
             self.write(payload)
+            if was_launcher:
+                self._draw_update_btn()
             messagebox.showerror("Victory", payload)
+        elif kind == "launcher-same":
+            self.busy = ""
+            self.settings["launcher_sha"] = payload["sha"]
+            save_settings(self.settings)
+            self._draw_update_btn()
+            messagebox.showinfo("Victory", tr("Der Launcher ist aktuell."))
+        elif kind == "launcher-ready":
+            self._offer_launcher_update(payload)
         elif kind == "updated":
             self.busy = ""
             self.settings["local_sha"] = payload["sha"]
@@ -2201,6 +2221,101 @@ class Launcher:
             canvas.create_rectangle(x, cy - 1.2, x + w, cy + 1.2, fill="#C8102E", outline="", tags=tags)
             canvas.create_rectangle(cx - 1.2, y, cx + 1.2, y + h, fill="#C8102E", outline="", tags=tags)
         canvas.create_rectangle(x, y, x + w, y + h, outline="#1a1020", width=1, tags=tags)
+
+    def _draw_update_btn(self) -> None:
+        c = self.header
+        width = c.winfo_width()
+        if width < 10:
+            return
+        c.delete("launcher-update")
+        label = "…" if self.busy == "launcher" else tr("Update")
+        text_w = tkfont.Font(family=FONT_SEMI, size=10).measure(label)
+        pill_w = text_w + 28
+        right = width - 132
+        left = right - pill_w
+        top, bottom = 24, 52
+        tags = ("launcher-update",)
+        c.create_oval(left, top, left + 28, bottom, fill="#2b0b4d", outline="#ffd9ec", width=1, tags=tags)
+        c.create_oval(right - 28, top, right, bottom, fill="#2b0b4d", outline="#ffd9ec", width=1, tags=tags)
+        c.create_rectangle(left + 14, top, right - 14, bottom, fill="#2b0b4d", outline="", tags=tags)
+        c.create_line(left + 14, top, right - 14, top, fill="#ffd9ec", tags=tags)
+        c.create_line(left + 14, bottom, right - 14, bottom, fill="#ffd9ec", tags=tags)
+        c.create_text((left + right) / 2, 38, text=label, fill="#ffffff", font=(FONT_SEMI, 10), tags=tags)
+        c.tag_bind("launcher-update", "<Button-1>", lambda _e: self.update_launcher())
+        c.tag_bind("launcher-update", "<Enter>", lambda _e: c.configure(cursor="hand2"))
+        c.tag_bind("launcher-update", "<Leave>", lambda _e: c.configure(cursor=""))
+
+    def update_launcher(self) -> None:
+        if self.busy or self._play_alive():
+            messagebox.showinfo("Victory", tr("Es läuft gerade schon etwas. Bitte kurz warten."))
+            return
+        self.busy = "launcher"
+        self._draw_update_btn()
+        self.write(tr("Prüfe den Launcher auf GitHub …"))
+        threading.Thread(target=self._launcher_update_worker, daemon=True).start()
+
+    def _launcher_update_worker(self) -> None:
+        folder = HOME / "_launcher_update"
+        try:
+            head = launcher_head()
+            remote = head.get("sha") or ""
+            if remote and remote == (self.settings.get("launcher_sha") or ""):
+                self.events.put(("launcher-same", head))
+                return
+            if folder.exists():
+                shutil.rmtree(folder, ignore_errors=True)
+            download_launcher(folder)
+            changed = False
+            for name in ("launcher.py", "backend.py", "i18n.py"):
+                current = HOME / name
+                downloaded = folder / name
+                if not current.is_file() or current.read_bytes() != downloaded.read_bytes():
+                    changed = True
+                    break
+            if not changed:
+                shutil.rmtree(folder, ignore_errors=True)
+                self.events.put(("launcher-same", head))
+                return
+            self.events.put(("launcher-ready", head))
+        except Exception as exc:
+            log_line(traceback.format_exc())
+            shutil.rmtree(folder, ignore_errors=True)
+            self.events.put(("error", tr("Launcher-Update fehlgeschlagen: {exc}").format(exc=exc)))
+
+    def _offer_launcher_update(self, payload: dict) -> None:
+        folder = HOME / "_launcher_update"
+        short = short_sha(payload.get("sha") or "")
+        message = payload.get("message") or ""
+        ok = messagebox.askyesno(
+            "Victory",
+            tr(
+                "Neue Launcher-Version auf GitHub ({sha}). {message}\n\nJetzt laden und den Launcher neu starten?",
+                sha=short,
+                message=message,
+            ),
+        )
+        if not ok:
+            self.busy = ""
+            shutil.rmtree(folder, ignore_errors=True)
+            self._draw_update_btn()
+            return
+        if self._play_alive() or self.busy == "preload":
+            self.busy = ""
+            self._draw_update_btn()
+            messagebox.showinfo("Victory", tr("Es läuft gerade schon etwas. Bitte kurz warten."))
+            return
+        try:
+            apply_launcher_update(folder, HOME)
+            shutil.rmtree(folder, ignore_errors=True)
+            self.settings["launcher_sha"] = payload.get("sha") or ""
+            save_settings(self.settings)
+            self.write(tr("Launcher aktualisiert. Starte neu …"))
+            self.root.after(200, self._restart)
+        except Exception as exc:
+            log_line(traceback.format_exc())
+            self.busy = ""
+            self._draw_update_btn()
+            messagebox.showerror("Victory", tr("Launcher-Update fehlgeschlagen: {exc}").format(exc=exc))
 
     def _draw_flag(self) -> None:
         c = self.header
@@ -2950,6 +3065,34 @@ def main() -> None:
             assert place_release(game, staged)
             assert (game / "victory.exe").stat().st_size == 1_000_001
             assert place_release(game, staged) is False
+        assert not backend.launcher_file_ok("launcher.py", b"nope")
+        assert backend.launcher_file_ok("launcher.py", b"class Launcher:\n" + b"x" * 1000)
+        assert backend.launcher_file_ok("backend.py", b"def load_settings():\n pass\ndef save_settings():\n pass\n" + b"y" * 500)
+        assert backend.launcher_file_ok("i18n.py", b"def tr(text):\n return text\n" + b"z" * 200)
+        with tempfile.TemporaryDirectory() as launcher_folder:
+            root = Path(launcher_folder)
+            src = root / "src"
+            dest = root / "dest"
+            src.mkdir()
+            dest.mkdir()
+            good_launcher = b"class Launcher:\n" + b"x" * 1200
+            good_backend = b"def load_settings():\n pass\ndef save_settings():\n pass\n" + b"y" * 500
+            good_i18n = b"def tr(text):\n return text\n" + b"z" * 200
+            (src / "launcher.py").write_bytes(good_launcher)
+            (src / "backend.py").write_bytes(good_backend)
+            (src / "i18n.py").write_bytes(good_i18n)
+            (src / "GUIDE.txt").write_text("guide", encoding="utf-8")
+            backend.apply_launcher_update(src, dest)
+            assert (dest / "launcher.py").read_bytes() == good_launcher
+            assert (dest / "GUIDE.txt").read_text(encoding="utf-8") == "guide"
+            (src / "launcher.py").write_bytes(b"tiny")
+            try:
+                backend.apply_launcher_update(src, dest)
+            except RuntimeError:
+                pass
+            else:
+                raise SystemExit("bad launcher file was applied")
+            assert (dest / "launcher.py").read_bytes() == good_launcher
         p.feed("80000 made in 600 s (0 have no host pipeline, 0 ended their process); ms each: median 1.0")
         p.feed("into the pipeline library: 2500 pipelines (loading and slow ones), 10 threads")
         p.feed("500 of 2500 in the library, 5 s")

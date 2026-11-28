@@ -300,6 +300,12 @@ EN = {
     "{path} ist gerade in Benutzung (offenes Fenster oder laufendes Programm). Nichts wurde verändert.": "{path} is in use right now (an open window or a running program). Nothing was changed.",
     "Shader vorladen: {command}": "Preload shaders: {command}",
     "Absturzbericht in die Zwischenablage kopiert.": "Crash report copied to the clipboard.",
+    "Prüfe den Launcher auf GitHub …": "Checking the launcher on GitHub …",
+    "Der Launcher ist aktuell.": "The launcher is up to date.",
+    "Neue Launcher-Version auf GitHub ({sha}). {message}\n\nJetzt laden und den Launcher neu starten?": "A newer launcher is on GitHub ({sha}). {message}\n\nDownload it and restart the launcher?",
+    "Launcher aktualisiert. Starte neu …": "Launcher updated. Restarting …",
+    "Launcher-Update fehlgeschlagen: {exc}": "Launcher update failed: {exc}",
+    "Die geladene Datei {name} sieht nicht nach dem Launcher aus.": "The downloaded file {name} does not look like the launcher.",
 }
 
 

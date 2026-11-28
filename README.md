@@ -10,8 +10,6 @@ Made by T3KKR.
 
 Download **Victory-Launcher.zip** from the [latest release](https://github.com/tortenficker7/Victory-NVIDIA-Launcher/releases/latest). Unzip it and double-click `Start.bat`.
 
-[VirusTotal scan of that zip](https://www.virustotal.com/gui/file/7e5bd892bf5699ea2bbfeeb9efeb93f4b68d98a71fa47937ecbc3612cd31a69b)
-
 ## What Start.bat sets up
 
 If something is missing, `Start.bat` installs it:
@@ -33,6 +31,7 @@ You still need your own game. Rust is only needed if you choose **Built yourself
 - Asks before Play if shaders have never been preloaded.
 - Shares saves. Export writes a zip into `Saves` inside the game folder. Import is applied the next time the game starts, and the current save is zipped first. The game's own settings container stays out of a shared save.
 - Can check for a newer Victory release, or build Victory from source.
+- **Update**, at the top next to the flag, checks this repository. After you confirm, it replaces the launcher files and restarts the window. It does not replace `victory.exe` or the game.
 
 ## Where files go
 

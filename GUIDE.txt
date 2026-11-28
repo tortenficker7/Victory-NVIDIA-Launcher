@@ -30,6 +30,8 @@ The first run can take a few minutes. If the window says to start Start.bat agai
 
 If the window is in German, click the flag to the left of the bell. It switches to English and the window restarts. The title stays "Victory | Launcher | Made by T3KKR".
 
+Later on, click Update at the top (next to the flag) to pull a newer launcher from this repository. It asks first, then replaces the launcher files and restarts the window. It does not replace victory.exe or your game.
+
 
 2. Choose the game folder when asked
 ------------------------------------
