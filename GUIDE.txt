@@ -1,0 +1,94 @@
+Victory launcher — how to get to Play
+======================================
+
+This zip is only the launcher window. It does not contain the game, and it does not contain victory.exe. You use your own copy of the game. The launcher never downloads game files.
+
+
+1. Start the launcher
+---------------------
+Unzip Victory-Launcher somewhere you can keep, for example:
+
+    C:\Users\You\Desktop\Victory-Launcher
+
+Leave these files in that same folder:
+
+    launcher.py
+    backend.py
+    i18n.py
+    Start.bat
+    GUIDE.txt
+
+Double-click Start.bat.
+
+Start.bat installs anything that is missing:
+
+- Python 3, if it is not installed yet
+- the Visual C++ runtime, if Windows does not already have it
+- the latest victory.exe, after it asks you for the game folder
+
+The first run can take a few minutes. If the window says to start Start.bat again, do that. Only if the automatic install fails: install Python 3 from https://www.python.org/downloads/ and tick "Add python.exe to PATH".
+
+If the window is in German, click the flag to the left of the bell. It switches to English and the window restarts. The title stays "Victory | Launcher | Made by T3KKR".
+
+
+2. Choose the game folder when asked
+------------------------------------
+Start.bat asks for the folder your game is already in. Pick that folder. victory.exe is downloaded straight into it:
+
+    <your game folder>\victory.exe
+
+The launcher then opens with that folder already filled in. The game exe is filled in by itself. It must be the game's exe, not victory.exe.
+
+Do not put the game inside the Victory-Launcher folder. Do not move or rename the game's own files.
+
+Leave "Start with" on "Release (game folder)". You do not need to build anything, and you do not need Rust.
+
+If you closed the folder question, pick the folder in card 1 and click "Check release" in card 4.
+
+"Built yourself" is the other option. It downloads the source into a "repo" folder next to the launcher and compiles it. Skip that unless you already have Rust installed.
+
+
+3. Preload, then play
+---------------------
+The first time, preload shaders before you press PLAY. Card "Preload shaders":
+
+- Click Preload shaders.
+- The bar has three parts: Shaders, Pipelines, Library.
+- The game is roughly playable when the bar reaches the "Playable" mark (after shaders and pipelines). The library can finish after that.
+- "Then play right away" starts the game when the preload finishes.
+
+Preload can take a long time. Let it run.
+
+Then click PLAY.
+
+If you press PLAY before a preload has finished once, the launcher asks if you are sure. Yes starts the game anyway. It can stutter, because the game builds shaders while you play. No goes back so you can preload first.
+
+
+Where the other files go
+------------------------
+You can leave these empty. The launcher uses the default folders.
+
+    Cache:        %LOCALAPPDATA%\victory\cache
+    Saves:        %LOCALAPPDATA%\victory\data
+    F1 settings:  %LOCALAPPDATA%\victory\victory-settings.txt
+
+On a normal Windows account, %LOCALAPPDATA% is:
+
+    C:\Users\You\AppData\Local
+
+Shared save zips (Export save / Import save) go in a folder the launcher creates inside the game folder:
+
+    <your game folder>\Saves
+
+Export writes a zip there. Import does not replace the current save immediately. It is applied the next time the game starts, and the current save is zipped first. The game's own settings container is not part of a shared save.
+
+Graphics options in the launcher are the same values as the F1 menu inside the game. A change in one place shows up in the other the next time you open it.
+
+
+What you need before PLAY works
+-------------------------------
+- Start.bat has been run once (it installs Python, the Visual C++ runtime, and victory.exe if they are missing)
+- The game folder chosen when Start.bat asked (victory.exe is installed there)
+- "Start with" set to "Release (game folder)"
+
+The top of the window should then say "Ready to play".
