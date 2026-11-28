@@ -1,6 +1,6 @@
 # Victory NVIDIA Launcher
 
-**Version 1.4.0**
+**Version 1.5.0**
 
 A Windows launcher for the [Victory NVIDIA fork](https://github.com/trustno1-coder/VIctory-NVIDIA). It sets up what the program needs, then starts the game from a copy you already have.
 
@@ -13,6 +13,10 @@ Made by T3KKR.
 Download **Victory-Launcher.zip** from the [latest release](https://github.com/tortenficker7/Victory-NVIDIA-Launcher/releases/latest). Unzip it and double-click `Start.bat`.
 
 ## Changelog
+
+### 1.5.0
+
+- Performance presets on the Graphics card: **Low / Medium / High** (Schwach / Mittel / Stark) — one click sets console profile, resolution, DLSS, frame gen, lighting and engine knobs.
 
 ### 1.4.0
 

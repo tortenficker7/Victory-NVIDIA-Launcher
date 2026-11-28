@@ -28,7 +28,7 @@ LOCAL_ZIP = Path(r"C:\Users\Stevus\Downloads\VIctory-NVIDIA-main.zip")
 REPO_PAGE = "https://github.com/trustno1-coder/VIctory-NVIDIA"
 LAUNCHER_PAGE = "https://github.com/tortenficker7/Victory-NVIDIA-Launcher"
 # Launcher package version (GitHub release / ZIP). Bump when shipping an update.
-LAUNCHER_VERSION = "1.4.0"
+LAUNCHER_VERSION = "1.5.0"
 LAUNCHER_COMMIT = "https://api.github.com/repos/tortenficker7/Victory-NVIDIA-Launcher/commits/main"
 LAUNCHER_RAW = "https://raw.githubusercontent.com/tortenficker7/Victory-NVIDIA-Launcher/main/"
 LAUNCHER_FILES = ("launcher.py", "backend.py", "i18n.py")
@@ -148,6 +148,139 @@ FILE_OVERRIDES = {
 S_RES_TO_DLSS = {"1080": "dlaa", "720": "quality", "626": "balanced", "540": "performance"}
 DLSS_TO_S_RES = {value: key for key, value in S_RES_TO_DLSS.items()}
 
+LEAVE_OUT_SKIP = "02384a60fda6f2d0,731a39171b568298"
+
+# Built-in performance presets applied before start (menu + launcher overrides).
+# `menu`: F1 / victory-settings.txt keys. `launcher`: settings.json / file overrides.
+PERFORMANCE_PRESETS = {
+    "schwach": {
+        "label": "Schwach",
+        "blurb": "Kartoffel-PCs: Series S, 540p, wenig Effekte, 30 FPS.",
+        "menu": {
+            "VICTORY_MENU_CONSOLE": "series-s",
+            "VICTORY_MENU_S_RES": "540",
+            "VICTORY_MENU_RES": "1080to1440",
+            "VICTORY_MENU_DLSS": "performance",
+            "VICTORY_MENU_FRAMEGEN": "0",
+            "VICTORY_MENU_FG_TYPE": "auto",
+            "VICTORY_MENU_FPS": "30",
+            "VICTORY_DLSS_PRESET": "",
+            "VICTORY_WATER_LIGHT": "0",
+            "VICTORY_FULLSCREEN": "1",
+            "VICTORY_FPS_LINE": "1",
+            "VICTORY_PANEL": "0",
+            "VICTORY_AMBIENT": "",
+            "VICTORY_AMBIENT_SPECULAR": "",
+            "VICTORY_AMBIENT_AIR": "",
+            "VICTORY_BVH_BUILDER": "",
+            "VICTORY_LEAVE_OUT": LEAVE_OUT_SKIP,
+            "VICTORY_SOFT_VIEWS": "copies",
+            "VICTORY_EARLY_DEPTH": "1",
+            "VICTORY_WC_NO_BACK": "1",
+            "VICTORY_TEXTURE_NO_WAIT": "1",
+            "VICTORY_RELAY": "2",
+            "VICTORY_CARD_STEPS": "2",
+            "VICTORY_INDIRECT_BATCH": "2",
+            "VICTORY_CARD_BUFFERS_MIN_KB": "1024",
+            "VICTORY_PORT_CONSTANTS": "",
+            "VICTORY_THIN": "1",
+            "VICTORY_JOIN_PARTS": "8",
+            "VICTORY_ASYNC_SUBMIT": "",
+        },
+        "launcher": {
+            "slot_evict": "",
+            "allocator_trim": "",
+            "budget_pack": "",
+            "tearing": "",
+            "framegen_ready": False,
+        },
+    },
+    "mittel": {
+        "label": "Mittel",
+        "blurb": "Ausgewogen: Series S 720p, DLSS Qualität, Frame-Gen 2×, 60 FPS.",
+        "menu": {
+            "VICTORY_MENU_CONSOLE": "series-s",
+            "VICTORY_MENU_S_RES": "720",
+            "VICTORY_MENU_RES": "1440",
+            "VICTORY_MENU_DLSS": "quality",
+            "VICTORY_MENU_FRAMEGEN": "2",
+            "VICTORY_MENU_FG_TYPE": "auto",
+            "VICTORY_MENU_FPS": "60",
+            "VICTORY_DLSS_PRESET": "",
+            "VICTORY_WATER_LIGHT": "",
+            "VICTORY_FULLSCREEN": "1",
+            "VICTORY_FPS_LINE": "1",
+            "VICTORY_PANEL": "0",
+            "VICTORY_AMBIENT": "0.8",
+            "VICTORY_AMBIENT_SPECULAR": "1",
+            "VICTORY_AMBIENT_AIR": "1.5",
+            "VICTORY_BVH_BUILDER": "",
+            "VICTORY_LEAVE_OUT": LEAVE_OUT_SKIP,
+            "VICTORY_SOFT_VIEWS": "copies",
+            "VICTORY_EARLY_DEPTH": "1",
+            "VICTORY_WC_NO_BACK": "1",
+            "VICTORY_TEXTURE_NO_WAIT": "1",
+            "VICTORY_RELAY": "2",
+            "VICTORY_CARD_STEPS": "2",
+            "VICTORY_INDIRECT_BATCH": "2",
+            "VICTORY_CARD_BUFFERS_MIN_KB": "64",
+            "VICTORY_PORT_CONSTANTS": "",
+            "VICTORY_THIN": "1",
+            "VICTORY_JOIN_PARTS": "8",
+            "VICTORY_ASYNC_SUBMIT": "1",
+        },
+        "launcher": {
+            "slot_evict": "",
+            "allocator_trim": "",
+            "budget_pack": "",
+            "tearing": "",
+            "framegen_ready": False,
+        },
+    },
+    "stark": {
+        "label": "Stark",
+        "blurb": "Starke PCs: Series X 1440p DLAA, Frame-Gen, alle Bild-Effekte.",
+        "menu": {
+            "VICTORY_MENU_CONSOLE": "series-x",
+            "VICTORY_MENU_RES": "1440",
+            "VICTORY_MENU_S_RES": "1080",
+            "VICTORY_MENU_DLSS": "dlaa",
+            "VICTORY_MENU_FRAMEGEN": "2",
+            "VICTORY_MENU_FG_TYPE": "auto",
+            "VICTORY_MENU_FPS": "1000",
+            "VICTORY_DLSS_PRESET": "",
+            "VICTORY_WATER_LIGHT": "",
+            "VICTORY_FULLSCREEN": "1",
+            "VICTORY_FPS_LINE": "1",
+            "VICTORY_PANEL": "0",
+            "VICTORY_AMBIENT": "1",
+            "VICTORY_AMBIENT_SPECULAR": "1",
+            "VICTORY_AMBIENT_AIR": "2",
+            "VICTORY_BVH_BUILDER": "",
+            "VICTORY_LEAVE_OUT": "",
+            "VICTORY_SOFT_VIEWS": "copies",
+            "VICTORY_EARLY_DEPTH": "1",
+            "VICTORY_WC_NO_BACK": "1",
+            "VICTORY_TEXTURE_NO_WAIT": "1",
+            "VICTORY_RELAY": "2",
+            "VICTORY_CARD_STEPS": "2",
+            "VICTORY_INDIRECT_BATCH": "2",
+            "VICTORY_CARD_BUFFERS_MIN_KB": "64",
+            "VICTORY_PORT_CONSTANTS": "1",
+            "VICTORY_THIN": "",
+            "VICTORY_JOIN_PARTS": "8",
+            "VICTORY_ASYNC_SUBMIT": "1",
+        },
+        "launcher": {
+            "slot_evict": "",
+            "allocator_trim": "",
+            "budget_pack": "",
+            "tearing": "",
+            "framegen_ready": False,
+        },
+    },
+}
+
 DEFAULTS = {
     "game_dir": "",
     "exe": "",
@@ -175,6 +308,7 @@ DEFAULTS = {
     "tearing": "",
     # --framegen-ready: FG prepared but off, switchable in F1 (costs FPS).
     "framegen_ready": False,
+    "performance_preset": "",
 }
 
 

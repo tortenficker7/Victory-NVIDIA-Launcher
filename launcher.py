@@ -64,6 +64,7 @@ from backend import (
     newest_play_log,
     DLSS_TO_S_RES,
     LAUNCHER_VERSION,
+    PERFORMANCE_PRESETS,
     S_RES_TO_DLSS,
     play_command,
     play_env,
@@ -925,6 +926,12 @@ class Launcher:
     def _menu_changed(self) -> None:
         if self.menu_loading or self._menu_syncing:
             return
+        if self.settings.get("performance_preset"):
+            self.settings["performance_preset"] = ""
+            try:
+                save_settings(self.collect())
+            except OSError:
+                pass
         self._sync_series_s_picture()
         try:
             write_menu({key: var.get() for key, var in self.menu_vars.items()})
@@ -977,9 +984,47 @@ class Launcher:
                 "budget_pack": self.budget_pack.get(),
                 "tearing": self.tearing.get(),
                 "framegen_ready": self.framegen_ready.get() == "1",
+                "performance_preset": self.settings.get("performance_preset") or "",
             }
         )
         return data
+
+    def apply_preset(self, name: str) -> None:
+        preset = PERFORMANCE_PRESETS.get(name)
+        if not preset:
+            return
+        self.menu_loading = True
+        self._menu_syncing = True
+        try:
+            for key, value in preset["menu"].items():
+                if key in self.menu_vars:
+                    self.menu_vars[key].set(value)
+            launch = preset["launcher"]
+            self.slot_evict.set(launch.get("slot_evict", ""))
+            self.allocator_trim.set(launch.get("allocator_trim", ""))
+            self.budget_pack.set(launch.get("budget_pack", ""))
+            self.tearing.set(launch.get("tearing", ""))
+            self.framegen_ready.set("1" if launch.get("framegen_ready") else "0")
+            self.settings["performance_preset"] = name
+            self._menu_prev = {key: var.get() for key, var in self.menu_vars.items()}
+            write_menu({key: var.get() for key, var in self.menu_vars.items()})
+            sync_file_overrides(self.collect())
+            save_settings(self.collect())
+        except OSError as exc:
+            self.write(tr("Preset nicht gespeichert: {exc}").format(exc=exc))
+            return
+        finally:
+            self.menu_loading = False
+            self._menu_syncing = False
+        label = tr(preset["label"])
+        self.write(tr("Preset „{name}“ übernommen.").format(name=label))
+        self.refresh()
+        messagebox.showinfo(
+            "Victory",
+            tr("Preset „{name}“ ist aktiv.\n\n{blurb}\n\nBeim nächsten Start gelten die Werte. Feinschliff geht weiter unten.").format(
+                name=label, blurb=tr(preset["blurb"])
+            ),
+        )
 
     def _changed(self) -> None:
         if self.save_job:
@@ -1246,6 +1291,27 @@ class Launcher:
         gfx = self._card(
             inner, "2", tr("Grafik & Leistung"), tr("Dieselben Werte wie im F1-Menü im Spiel. Was du dort änderst, steht beim nächsten Öffnen auch hier.")
         )
+        preset_row = tk.Frame(gfx, bg=SURFACE)
+        preset_row.pack(fill="x", pady=(0, 12))
+        preset_text = tk.Frame(preset_row, bg=SURFACE)
+        preset_text.pack(side="left", fill="x", expand=True)
+        tk.Label(preset_text, text=tr("Leistungs-Presets"), bg=SURFACE, fg=TEXT, font=(FONT_SEMI, 11), anchor="w").pack(fill="x")
+        self.preset_note = tk.Label(
+            preset_text,
+            text=tr("Ein Klick setzt Bild, Frame-Gen und Engine auf einmal. Danach kannst du noch nachjustieren."),
+            bg=SURFACE,
+            fg=MUTED,
+            font=(FONT, 9),
+            anchor="w",
+            justify="left",
+            wraplength=420,
+        )
+        self.preset_note.pack(fill="x")
+        preset_btns = tk.Frame(preset_row, bg=SURFACE)
+        preset_btns.pack(side="right")
+        HoverButton(preset_btns, tr("Schwach"), lambda: self.apply_preset("schwach")).pack(side="left")
+        HoverButton(preset_btns, tr("Mittel"), lambda: self.apply_preset("mittel"), kind="accent").pack(side="left", padx=(8, 0))
+        HoverButton(preset_btns, tr("Stark"), lambda: self.apply_preset("stark")).pack(side="left", padx=(8, 0))
         grid = tk.Frame(gfx, bg=SURFACE)
         grid.pack(fill="x")
         m = self.menu_vars
@@ -1846,6 +1912,15 @@ class Launcher:
         self.note_fullscreen.configure(
             text=tr("Randloses Vollbild statt Fenster.") if m["VICTORY_FULLSCREEN"] == "1" else tr("Läuft im Fenster.")
         )
+        active = PERFORMANCE_PRESETS.get(self.settings.get("performance_preset") or "")
+        if active:
+            self.preset_note.configure(
+                text=tr("Aktiv: {name} — {blurb}").format(name=tr(active["label"]), blurb=tr(active["blurb"]))
+            )
+        else:
+            self.preset_note.configure(
+                text=tr("Ein Klick setzt Bild, Frame-Gen und Engine auf einmal. Danach kannst du noch nachjustieren.")
+            )
         self.note_mnk.configure(
             text=MNK_TEXT
             if m.get("VICTORY_MNK") == "1"
@@ -3370,6 +3445,16 @@ def main() -> None:
         assert preload_command(sample) == [r"D:\spiele\titel\victory.exe", "play", "--preload"]
         assert "VICTORY_MNK" in backend.MENU_KEYS
         assert backend.BINDINGS_FILE.name == "bindings.ini"
+        assert set(backend.PERFORMANCE_PRESETS) == {"schwach", "mittel", "stark"}
+        for preset in backend.PERFORMANCE_PRESETS.values():
+            for key, value in preset["menu"].items():
+                assert key in backend.MENU_KEYS
+                allowed = backend.MENU_KEYS[key][1]
+                assert allowed is None or value in allowed, f"{key}={value!r}"
+        weak = backend.PERFORMANCE_PRESETS["schwach"]["menu"]
+        strong = backend.PERFORMANCE_PRESETS["stark"]["menu"]
+        assert weak["VICTORY_MENU_CONSOLE"] == "series-s" and weak["VICTORY_MENU_S_RES"] == "540"
+        assert strong["VICTORY_MENU_CONSOLE"] == "series-x" and strong["VICTORY_MENU_DLSS"] == "dlaa"
         p = PreloadProgress(shader_total=20000)
         assert p.fraction() == 0.0
         p.feed("Preloading shaders: every shader of the title is translated, then ...")
