@@ -166,13 +166,13 @@ PRESET_MENU_KEYS = frozenset(MENU_KEYS) - PRESET_SKIP_KEYS
 PERFORMANCE_PRESETS = {
     "schwach": {
         "label": "Schwach",
-        "blurb": "Kartoffel-PCs: Series S 540p, Effekte aus, Engine auf Tempo, 30 FPS.",
+        "blurb": "Kartoffel-PCs: Series S 540p, Effekte aus, Engine auf Tempo, Frame-Gen 2× auf ~30 Basis-FPS.",
         "menu": {
             "VICTORY_MENU_CONSOLE": "series-s",
             "VICTORY_MENU_S_RES": "540",
             "VICTORY_MENU_RES": "1080to1440",
             "VICTORY_MENU_DLSS": "performance",
-            "VICTORY_MENU_FRAMEGEN": "0",
+            "VICTORY_MENU_FRAMEGEN": "2",
             "VICTORY_MENU_FG_TYPE": "auto",
             "VICTORY_MENU_FPS": "30",
             "VICTORY_DLSS_PRESET": "",
@@ -187,7 +187,7 @@ PERFORMANCE_PRESETS = {
             "VICTORY_BVH_BUILDER": "",
             "VICTORY_LEAVE_OUT": LEAVE_OUT_SKIP,
             "VICTORY_SOFT_VIEWS": "copies",
-            # Engine & Tempo — max speed knobs
+            # Engine & Tempo — max speed knobs; Async helps Frame-Gen
             "VICTORY_EARLY_DEPTH": "1",
             "VICTORY_WC_NO_BACK": "1",
             "VICTORY_TEXTURE_NO_WAIT": "1",
@@ -198,14 +198,14 @@ PERFORMANCE_PRESETS = {
             "VICTORY_PORT_CONSTANTS": "",
             "VICTORY_THIN": "1",
             "VICTORY_JOIN_PARTS": "8",
-            "VICTORY_ASYNC_SUBMIT": "",
+            "VICTORY_ASYNC_SUBMIT": "1",
         },
         "launcher": {
             "slot_evict": "",
             "allocator_trim": "",
             "budget_pack": "",
             "tearing": "",
-            "framegen_ready": False,
+            "framegen_ready": True,
         },
     },
     "mittel": {

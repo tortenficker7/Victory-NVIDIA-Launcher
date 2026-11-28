@@ -3469,7 +3469,9 @@ def main() -> None:
         mid = backend.PERFORMANCE_PRESETS["mittel"]["menu"]
         strong = backend.PERFORMANCE_PRESETS["stark"]["menu"]
         assert weak["VICTORY_MENU_CONSOLE"] == "series-s" and weak["VICTORY_MENU_S_RES"] == "540"
+        assert weak["VICTORY_MENU_FRAMEGEN"] == "2" and weak["VICTORY_ASYNC_SUBMIT"] == "1"
         assert weak["VICTORY_AMBIENT"] == "" and weak["VICTORY_THIN"] == "1"
+        assert backend.PERFORMANCE_PRESETS["schwach"]["launcher"]["framegen_ready"] is True
         assert mid["VICTORY_AMBIENT"] == "0.8" and mid["VICTORY_ASYNC_SUBMIT"] == "1"
         assert strong["VICTORY_MENU_CONSOLE"] == "series-x" and strong["VICTORY_MENU_DLSS"] == "dlaa"
         assert strong["VICTORY_AMBIENT"] == "1" and strong["VICTORY_LEAVE_OUT"] == ""
