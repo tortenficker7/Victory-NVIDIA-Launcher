@@ -1,7 +1,7 @@
-Victory launcher v1.5.0 — how to get to Play
+Victory launcher v1.6.0 — how to get to Play
 ============================================
 
-This zip is only the launcher window. It does not contain the game, and it does not contain victory.exe. You use your own copy of the game. The launcher never downloads game files.
+This zip is only the launcher window. It stages victory.exe (currently v2026.11.29.05) next to Start.bat. You use your own copy of the game. The launcher never downloads game files.
 
 
 1. Start the launcher

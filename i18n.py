@@ -161,10 +161,10 @@ EN = {
     "Kleine Buffer teilen": "Share small buffers",
     "Senkt RAM/VRAM: ungenutzte Textur-Slots freigeben, alte Command-Allocator ersetzen, kleine Buffer teilen. In victory.exe standardmäßig an.": "Lowers RAM/VRAM: unused texture slots are freed, old command allocators replaced, small buffers shared. On by default in victory.exe.",
     "Maus und Tastatur": "Mouse and keyboard",
-    "Maus und Tastatur statt Controller. F1 → MOUSE AND KEYBOARD → An, dann neu starten. Belegungen in bindings.ini oder unter F1 → KEY BINDINGS.": "Mouse and keyboard instead of a controller. F1 → MOUSE AND KEYBOARD → On, then restart. Bindings in bindings.ini or under F1 → KEY BINDINGS.",
+    "Maus und Tastatur statt Controller. F1 → MOUSE AND KEYBOARD → An, dann neu starten. Im F1-Menü ist die Maus frei (Kamera pausiert); Belegungen unter F1 → KEY BINDINGS oder in bindings.ini (sofort wirksam).": "Mouse and keyboard instead of a controller. F1 → MOUSE AND KEYBOARD → On, then restart. While F1 is open the mouse is free (camera paused); bindings under F1 → KEY BINDINGS or in bindings.ini (apply at once).",
     "Aus: Controller. An: Maus/Tastatur (Neustart nötig).": "Off: controller. On: mouse/keyboard (restart needed).",
     "Maus einfangen": "Mouse capture",
-    "Maus im Spielfenster halten. Mit MnK oft an; bei F1 wird die Maus ohnehin freigegeben.": "Keep the mouse in the game window. Often on with MnK; F1 frees the mouse anyway.",
+    "Maus im Spielfenster halten. Mit MnK oft an; solange F1 offen ist, bleibt die Maus frei.": "Keep the mouse in the game window. Often on with MnK; while F1 is open the mouse stays free.",
     "Englische Tastatur": "English keyboard",
     "Erzwingt englisches Tastaturlayout (hilft bei AZERTY und ähnlichen Layouts).": "Forces an English keyboard layout (helps with AZERTY and similar layouts).",
     "FPS oben": "FPS at the top",
@@ -196,8 +196,16 @@ EN = {
     "Hitzeflimmern und Decal-Defrag weglassen (schneller) oder mitlaufen lassen (langsamer, Schlieren).": "Skip heat haze and decal defrag (faster) or let them run (slower, smears).",
     "Soft Views": "Soft views",
     "Weichere Speicher-Views: weniger Hänger bei Cuts, etwas anderer Sync-Pfad.": "Softer memory views: fewer hitches on cuts, a slightly different sync path.",
-    "Raytracing (kaputt)": "Ray tracing (broken)",
-    "Raytracing der Engine. Langsam und oft kaputt — nur zum Testen.": "The engine's ray tracing. Slow and often broken — for testing only.",
+    "Raytracing": "Ray tracing",
+    "Raytracing der Engine (ab v2026.11.29 deutlich schneller). Kostet FPS; braucht Neustart.": "The engine's ray tracing (much faster from v2026.11.29). Costs FPS; needs a restart.",
+    "Wave64 Folding": "Wave64 folding",
+    "Auto": "Auto",
+    "Alle": "All",
+    "Wave64-Folding für Compute-Shader. Auto = nur wo nötig (weniger Baum-Flimmern). "
+    "Aus = schneller, kann Bäume flimmern lassen. Alle = korrekt, aber langsamer. Braucht Neustart und oft neuen Shader-Cache.": (
+        "Wave64 folding for compute shaders. Auto = only where needed (less tree flicker). "
+        "Off = faster, trees may flicker. All = correct but slower. Needs a restart and often a fresh shader cache."
+    ),
     "Early Depth": "Early depth",
     "Früher Tiefentest wie auf der Konsole. Aus kann Bild/Fehler ändern.": "Early depth test like on the console. Off can change the picture or cause errors.",
     "Große Copy-backs skippen": "Skip big copy-backs",

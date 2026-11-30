@@ -140,8 +140,11 @@ FPS_TEXT = tr("Obergrenze für die Bildrate. 30 ist die eigene Rate des Spiels."
 DLSS_PRESET_TEXT = tr("Welches DLSS-Modell benutzt wird. Standard lässt NVIDIA entscheiden.")
 WATER_TEXT = tr("Das gekachelte Licht auf dem Wasser. Aus, falls es Probleme macht.")
 MFG_TEXT = tr("Fremd-Mod (github.com/dashdogy/MFG-Unlocker), schaltet DLSS Frame Generation auf RTX 20 und 30 frei. Wird beim Start einmal heruntergeladen. Im Spiel: Rücktaste öffnet sein Menü.")
-MNK_TEXT = tr("Maus und Tastatur statt Controller. F1 → MOUSE AND KEYBOARD → An, dann neu starten. Belegungen in bindings.ini oder unter F1 → KEY BINDINGS.")
-MOUSE_CAPTURE_TEXT = tr("Maus im Spielfenster halten. Mit MnK oft an; bei F1 wird die Maus ohnehin freigegeben.")
+MNK_TEXT = tr(
+    "Maus und Tastatur statt Controller. F1 → MOUSE AND KEYBOARD → An, dann neu starten. "
+    "Im F1-Menü ist die Maus frei (Kamera pausiert); Belegungen unter F1 → KEY BINDINGS oder in bindings.ini (sofort wirksam)."
+)
+MOUSE_CAPTURE_TEXT = tr("Maus im Spielfenster halten. Mit MnK oft an; solange F1 offen ist, bleibt die Maus frei.")
 IME_TEXT = tr("Erzwingt englisches Tastaturlayout (hilft bei AZERTY und ähnlichen Layouts).")
 FPS_LINE_TEXT = tr("Kleine FPS-Anzeige oben im Bild.")
 PANEL_TEXT = tr("Statistik-Panel (auch per F3 umschaltbar).")
@@ -150,7 +153,11 @@ FRAMEGEN_READY_TEXT = tr("Frame Generation vorbereiten, aber aus lassen — im F
 AMBIENT_TEXT = tr("Ersatz-Licht ohne Raytracing. Aus = kein Schätzwert.")
 SPECULAR_TEXT = tr("Geschätzte Spiegelungen. Aus schaltet die Schätzung ab.")
 FOG_TEXT = tr("Obergrenze für den Nebel. Keine = ohne Cap.")
-BVH_TEXT = tr("Raytracing der Engine. Langsam und oft kaputt — nur zum Testen.")
+BVH_TEXT = tr("Raytracing der Engine (ab v2026.11.29 deutlich schneller). Kostet FPS; braucht Neustart.")
+WAVE_FOLDED_TEXT = tr(
+    "Wave64-Folding für Compute-Shader. Auto = nur wo nötig (weniger Baum-Flimmern). "
+    "Aus = schneller, kann Bäume flimmern lassen. Alle = korrekt, aber langsamer. Braucht Neustart und oft neuen Shader-Cache."
+)
 LEAVE_OUT_TEXT = tr("Hitzeflimmern und Decal-Defrag weglassen (schneller) oder mitlaufen lassen (langsamer, Schlieren).")
 SOFT_VIEWS_TEXT = tr("Weichere Speicher-Views: weniger Hänger bei Cuts, etwas anderer Sync-Pfad.")
 EARLY_DEPTH_TEXT = tr("Früher Tiefentest wie auf der Konsole. Aus kann Bild/Fehler ändern.")
@@ -1472,7 +1479,7 @@ class Launcher:
         )
         self.note_soft.configure(text=SOFT_VIEWS_TEXT)
         self.note_bvh = self._choice(
-            pic, tr("Raytracing (kaputt)"), m["VICTORY_BVH_BUILDER"], (("", tr("Aus")), ("1", tr("An"))), 2, 1
+            pic, tr("Raytracing"), m["VICTORY_BVH_BUILDER"], (("", tr("Aus")), ("1", tr("An"))), 2, 1
         )
         self.note_bvh.configure(text=BVH_TEXT)
 
@@ -1524,6 +1531,15 @@ class Launcher:
             eng, tr("Async Submit"), m["VICTORY_ASYNC_SUBMIT"], (("", tr("Aus")), ("1", tr("An"))), 5, 0
         )
         self.note_async_sub.configure(text=ASYNC_SUB_TEXT)
+        self.note_wave_folded = self._choice(
+            eng,
+            tr("Wave64 Folding"),
+            m["VICTORY_WAVE_FOLDED"],
+            (("", tr("Auto")), ("0", tr("Aus")), ("1", tr("Alle"))),
+            5,
+            1,
+        )
+        self.note_wave_folded.configure(text=WAVE_FOLDED_TEXT)
 
         binds_row = tk.Frame(gfx, bg=SURFACE)
         binds_row.pack(fill="x", pady=(0, 10))

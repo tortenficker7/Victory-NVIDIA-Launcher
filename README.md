@@ -1,6 +1,6 @@
 # Victory NVIDIA Launcher
 
-**Version 1.5.0**
+**Version 1.6.0**
 
 A Windows launcher for the [Victory NVIDIA fork](https://github.com/trustno1-coder/VIctory-NVIDIA). It sets up what the program needs, then starts the game from a copy you already have.
 
@@ -13,6 +13,18 @@ Made by T3KKR.
 Download **Victory-Launcher.zip** from the [latest release](https://github.com/tortenficker7/Victory-NVIDIA-Launcher/releases/latest). Unzip it and double-click `Start.bat`.
 
 ## Changelog
+
+### 1.6.0
+
+- Synced with victory.exe **v2026.11.29.05** (preload fix, monitor start fix, memory-watch speedups; staged `victory.exe` + `release-tag.txt`).
+- **Wave64 Folding** under Engine & Tempo (`VICTORY_WAVE_FOLDED`: Auto / Off / All) — matches F1 trade-off for tree flicker vs FPS since .29.03.
+- Ray tracing label/help updated (no longer marked broken; .29 improved RT a lot).
+- After updating: run **Preload shaders** once if an older cache only warmed a handful of pipelines.
+
+### 1.5.1
+
+- Synced with victory.exe **v2026.11.28.03** (staged `victory.exe` + `release-tag.txt` in the launcher folder).
+- MnK help text matches .03: mouse free while F1 is open; key bindings via F1 → KEY BINDINGS or `bindings.ini`.
 
 ### 1.5.0
 

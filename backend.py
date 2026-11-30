@@ -28,7 +28,7 @@ LOCAL_ZIP = Path(r"C:\Users\Stevus\Downloads\VIctory-NVIDIA-main.zip")
 REPO_PAGE = "https://github.com/trustno1-coder/VIctory-NVIDIA"
 LAUNCHER_PAGE = "https://github.com/tortenficker7/Victory-NVIDIA-Launcher"
 # Launcher package version (GitHub release / ZIP). Bump when shipping an update.
-LAUNCHER_VERSION = "1.5.0"
+LAUNCHER_VERSION = "1.6.0"
 LAUNCHER_COMMIT = "https://api.github.com/repos/tortenficker7/Victory-NVIDIA-Launcher/commits/main"
 LAUNCHER_RAW = "https://raw.githubusercontent.com/tortenficker7/Victory-NVIDIA-Launcher/main/"
 LAUNCHER_FILES = ("launcher.py", "backend.py", "i18n.py")
@@ -91,6 +91,9 @@ MENU_KEYS = {
     "VICTORY_THIN": ("1", ("1", "")),
     "VICTORY_JOIN_PARTS": ("8", ("8", "")),
     "VICTORY_ASYNC_SUBMIT": ("", ("", "1")),
+    # v2026.11.29.03 — wave64 folding for compute shaders (trees / FPS trade-off).
+    # "" = selective (engine default), "0" = never fold, "1" = fold all.
+    "VICTORY_WAVE_FOLDED": ("", ("", "0", "1")),
 }
 
 # Empty value must be written so victory play clears the SETTINGS default (F1 OFF).
@@ -199,6 +202,7 @@ PERFORMANCE_PRESETS = {
             "VICTORY_THIN": "1",
             "VICTORY_JOIN_PARTS": "8",
             "VICTORY_ASYNC_SUBMIT": "1",
+            "VICTORY_WAVE_FOLDED": "0",
         },
         "launcher": {
             "slot_evict": "",
@@ -243,6 +247,7 @@ PERFORMANCE_PRESETS = {
             "VICTORY_THIN": "1",
             "VICTORY_JOIN_PARTS": "8",
             "VICTORY_ASYNC_SUBMIT": "1",
+            "VICTORY_WAVE_FOLDED": "",
         },
         "launcher": {
             "slot_evict": "",
@@ -287,6 +292,7 @@ PERFORMANCE_PRESETS = {
             "VICTORY_THIN": "",
             "VICTORY_JOIN_PARTS": "8",
             "VICTORY_ASYNC_SUBMIT": "1",
+            "VICTORY_WAVE_FOLDED": "1",
         },
         "launcher": {
             "slot_evict": "",
